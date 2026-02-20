@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bandcandy/bandcandy/cmd/tags"
 	"bufio"
 	"bytes"
 	"fmt"
@@ -14,10 +15,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const APP = "gcat"
+const APP = "bandcandy"
 
 // This line is updated automatically by ../.github/workflows/release.yaml
-const VERSION = "1.0.0"
+const VERSION = "0.0.0"
 
 func moveBinary(destination string, app string) string {
 	executablePath, err := os.Executable()
@@ -290,10 +291,12 @@ func uninstallLinuxBinary() {
 }
 
 var rootCmd = &cobra.Command{
-	Use:   APP,
+	Use: APP,
 }
 
 func init() {
+
+	rootCmd.AddCommand(tags.InitTagsCommand())
 
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")

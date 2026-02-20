@@ -1,7 +1,7 @@
 package main
 
 import (
-	"gcat/gcat/cmd"
+	"bandcandy/bandcandy/cmd"
 	"fmt"
 	"os"
 )
