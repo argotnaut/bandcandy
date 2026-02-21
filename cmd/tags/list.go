@@ -2,7 +2,6 @@ package tags
 
 import (
 	"bandcandy/bandcandy/core/types"
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -77,16 +76,6 @@ func getDataBlobFromHTML(doc *html.Node) (dataBlob string, err error) {
 		return dataBlob, fmt.Errorf("no elements with data-blob attribute found in HTML")
 	}
 	return
-}
-
-func prettyPrintJSONString(input string) (string, error) {
-	uglyJSON := []byte(input)
-	var prettyJSONBuffer bytes.Buffer
-	err := json.Indent(&prettyJSONBuffer, uglyJSON, "", "\t")
-	if err != nil {
-		return "", fmt.Errorf("error printing output as JSON: %e", err)
-	}
-	return prettyJSONBuffer.String(), nil
 }
 
 func getTagsFromDiscoverPage() ([]types.Tag, error) {
