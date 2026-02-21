@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"bandcandy/bandcandy/core/types"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -18,6 +19,20 @@ const (
 	DATA_BLOB_ATTR_NAME       = "data-blob"
 	DISCOVERY_METADATA_DIV_ID = "DiscoverApp"
 )
+
+type DataBlob struct {
+	AppData struct {
+		InitialState struct {
+			Categories []types.Tag `json:"categories"`
+			Genres     []types.Tag `json:"genres"`
+			Subgenres  []types.Tag `json:"subgenres"`
+			CustomTags []types.Tag `json:"customTags"`
+			Slices     []types.Tag `json:"slices"`
+			Locations  []types.Tag `json:"locations"`
+			Times      []types.Tag `json:"times"`
+		} `json:"initialState"`
+	} `json:"appData"`
+}
 
 func getDiscoverPage() (io.Reader, error) {
 	client := req.C()
@@ -64,10 +79,20 @@ func getDataBlobFromHTML(doc *html.Node) (dataBlob string, err error) {
 	return
 }
 
-func getTagsFromDiscoverPage() {
+func prettyPrintJSONString(input string) (string, error) {
+	uglyJSON := []byte(input)
+	var prettyJSONBuffer bytes.Buffer
+	err := json.Indent(&prettyJSONBuffer, uglyJSON, "", "\t")
+	if err != nil {
+		return "", fmt.Errorf("error printing output as JSON: %e", err)
+	}
+	return prettyJSONBuffer.String(), nil
+}
+
+func getTagsFromDiscoverPage() ([]types.Tag, error) {
 	resp, err := getDiscoverPage()
 	if err != nil {
-		log.Fatalln(err)
+		return nil, err
 	}
 
 	root, err := html.Parse(resp)
@@ -75,21 +100,43 @@ func getTagsFromDiscoverPage() {
 		err = fmt.Errorf("parsed HTML structure was nil")
 	}
 	if err != nil {
-		log.Fatalf("error parsing discover page HTML structure: %e", err)
+		return nil, fmt.Errorf("error parsing discover page HTML structure: %e", err)
 	}
 
 	data, err := getDataBlobFromHTML(root)
 	if err != nil {
-		log.Fatalf("error getting tag data from discovery page: %e", err)
+		return nil, fmt.Errorf("error getting tag data from discovery page: %e", err)
 	}
 
-	uglyJSON := []byte(data)
-	var prettyJSONBuffer bytes.Buffer
-	err = json.Indent(&prettyJSONBuffer, uglyJSON, "", "\t")
+	var dataBlob DataBlob
+	err = json.Unmarshal([]byte(data), &dataBlob)
 	if err != nil {
-		log.Fatalf("error printing output as JSON: %e", err)
+		return nil, fmt.Errorf("error unmarshalling tag data: %e", err)
 	}
-	fmt.Println(prettyJSONBuffer.String())
+
+	var tags []types.Tag
+	// These are expected to potentially be parent genres and not child genres
+	genres := dataBlob.AppData.InitialState.Genres
+	// These will be neither parent nor child tags. Their slugs are their IDs in string form
+	locations := dataBlob.AppData.InitialState.Locations
+	// These are expected to potentially be child genres and not parent genres
+	subgenres := dataBlob.AppData.InitialState.Subgenres
+
+	// Hook up all the tags' parent/child pointers
+	tags = append(tags, locations...)
+	for g := range genres { // iterate over potential parent genres
+		for s := range subgenres { // iterate over potential child genres
+			if subgenres[s].ParentSlug == genres[g].Slug {
+				// get the parent and child to point to each other
+				subgenres[s].Parent = &genres[g]
+				genres[g].Children = append(genres[g].Children, &subgenres[s])
+			}
+		}
+	}
+	tags = append(tags, genres...)
+	tags = append(tags, subgenres...)
+
+	return tags, nil
 }
 
 func InitListCommand() *cobra.Command {
@@ -98,7 +145,13 @@ func InitListCommand() *cobra.Command {
 		Short:   "List tags",
 		Aliases: []string{"ls"},
 		Run: func(cmd *cobra.Command, args []string) {
-			getTagsFromDiscoverPage()
+			tags, err := getTagsFromDiscoverPage()
+			outputBytes, err := json.MarshalIndent(tags, "", "    ")
+			if err != nil {
+				log.Fatalf("error marshalling tags slice to bytes %e", err)
+			}
+
+			fmt.Println(string(outputBytes))
 		},
 	}
 
