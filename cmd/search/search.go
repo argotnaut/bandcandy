@@ -9,15 +9,12 @@ import (
 func InitSearchCommand() *cobra.Command {
 	searchCmd := &cobra.Command{
 		Use:   "search",
-		Short: "Search for artists, albums, songs, or tags",
+		Short: "Search for objects",
 		Run: func(cmd *cobra.Command, args []string) {
 			cmd.Help()
 		},
 	}
 
-	searchCmd.AddCommand(InitArtistsCommand())
-	searchCmd.AddCommand(InitAlbumsCommand())
-	searchCmd.AddCommand(InitSongsCommand())
 	searchCmd.AddCommand(tags.InitTagsCommand())
 
 	return searchCmd
