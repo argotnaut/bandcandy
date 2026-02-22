@@ -29,7 +29,7 @@ func NewPagerFromTags(tags []types.Tag) Pager {
 	return Pager{
 		Tags:             tags,
 		Cursor:           "*",
-		BatchResultSize:  60,
+		BatchResultSize:  DEFAULT_BATCH_RESULT_SIZE,
 		TotalResultCount: -1,
 	}
 }
