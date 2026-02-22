@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/imroc/req/v3"
 )
@@ -17,27 +18,29 @@ const (
 )
 
 type Pager struct {
-	Tags            []types.Tag
-	Cursor          string
-	BatchResultSize int
-	Results         []Result
+	Tags             []types.Tag
+	Cursor           string
+	BatchResultSize  int
+	Results          []Result
+	TotalResultCount int
 }
 
 func NewPagerFromTags(tags []types.Tag) Pager {
 	return Pager{
-		Tags:            tags,
-		Cursor:          "*",
-		BatchResultSize: 60,
+		Tags:             tags,
+		Cursor:           "*",
+		BatchResultSize:  60,
+		TotalResultCount: -1,
 	}
 }
 
-func getDiscoverPageForTags(tags []types.Tag) (output Response, err error) {
-	client := req.C()
-	client.ImpersonateChrome()
+func (p Pager) newRequestFromTags(client *req.Client, tags []types.Tag) *req.Request {
 	request := client.R()
 
+	requestBody := InitRequestBodyFromTags(tags)
+	requestBody.Size = p.BatchResultSize
 	request.SetBodyJsonMarshal(
-		InitRequestBodyFromTags(tags),
+		requestBody,
 	)
 	req.SetHeader("accept", "*/*")
 	req.SetHeader("accept-language", "en-US,en;q=0.8")
@@ -57,13 +60,27 @@ func getDiscoverPageForTags(tags []types.Tag) (output Response, err error) {
 		tagURLString += "+" + tag.Slug
 	}
 	req.SetHeader("referer", DISCOVER_PAGE_REFERER_URL+tagURLString)
+	return request
+}
 
-	resp, err := request.Post(DISCOVER_PAGE_API_URL)
+func (p Pager) getDiscoverPageForTags(tags []types.Tag) (output Response, err error) {
+	client := req.C()
+	client.ImpersonateChrome()
+
+	resp, err := p.newRequestFromTags(client, tags).Post(DISCOVER_PAGE_API_URL)
 	if err != nil {
 		return output, fmt.Errorf("request failed: %e\n", err)
 	}
 	if !resp.IsSuccessState() {
-		return output, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+		if resp.StatusCode == 429 {
+			time.Sleep(time.Duration(time.Second * 10))
+			resp, err = p.newRequestFromTags(client, tags).Post(DISCOVER_PAGE_API_URL)
+			if err != nil {
+				return output, fmt.Errorf("request failed after getting status 429 and waiting: %e\n", err)
+			}
+		} else {
+			return output, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String())
+		}
 	}
 	bodyBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -79,11 +96,14 @@ func getDiscoverPageForTags(tags []types.Tag) (output Response, err error) {
 }
 
 func (p *Pager) GetNextPage() error {
-	response, err := getDiscoverPageForTags(p.Tags)
+	response, err := p.getDiscoverPageForTags(p.Tags)
 	if err != nil {
 		return fmt.Errorf("error getting discover page for tags %e", err)
 	}
 	p.Results = response.Results
 	p.Cursor = response.Cursor
+	if p.TotalResultCount < 0 {
+		p.TotalResultCount = response.ResultCount
+	}
 	return nil
 }
