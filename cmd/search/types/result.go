@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"golang.org/x/net/html"
 )
@@ -15,6 +16,16 @@ const (
 	TYPE_BAND  ObjectType = "b"
 	TYPE_ALBUM ObjectType = "a"
 	TYPE_TRACK ObjectType = "t"
+
+	RESULT_METADATA_ATTRIBUTE = "data-search"
+	ART_TAG                   = "img"
+	ITEM_URL_CLASS            = "itemurl"
+	SEARCH_RANK_PARAM_NAME    = "search_rank"
+	HEADING_CLASS_NAME        = "heading"
+	SUBHEADING_CLASS_NAME     = "subhead"
+	RELEASED_CLASS_NAME       = "released"
+	GENRE_CLASS_NAME          = "genre"
+	TAGS_CLASS_NAME           = "tags data-search"
 )
 
 type Result struct {
@@ -23,6 +34,10 @@ type Result struct {
 	SearchRank int
 	ArtURL     string
 	ItemURL    string
+	Heading    string
+	Subheading string
+	Detail     string
+	Tags       []string
 } // TODO: This will need to be expanded for detail, as artists, albums, and tracks all have different information displayed in the search page for them
 
 /*
@@ -93,6 +108,55 @@ func (r *Result) ingestMetaDataAttribute(doc *html.Node) error {
 	return nil
 }
 
+func (r *Result) ingestHeading(doc *html.Node) error {
+	headingElement, err := getElementWithClassFromHTML(doc, HEADING_CLASS_NAME)
+	if err != nil {
+		return fmt.Errorf("error finding div with class %s in response HTML: %e", HEADING_CLASS_NAME, err)
+	}
+	anchorElements, err := getElementsWithTagFromHTML(headingElement, "a")
+	if err != nil || len(anchorElements) < 1 {
+		return fmt.Errorf("error finding element with tag %s in heading element HTML: %e", "a", err)
+	}
+	r.Heading = strings.TrimSpace(anchorElements[0].FirstChild.Data)
+	return nil
+}
+
+func (r *Result) ingestSubHeading(doc *html.Node) error {
+	subHeadingElement, err := getElementWithClassFromHTML(doc, SUBHEADING_CLASS_NAME)
+	if err != nil {
+		return fmt.Errorf("error finding div with class %s in response HTML: %e", SUBHEADING_CLASS_NAME, err)
+	}
+	r.Subheading = strings.ReplaceAll(
+		strings.TrimSpace(subHeadingElement.FirstChild.Data),
+		"\n",
+		"",
+	) // ASSUME: subHeadingElement is expected to be a 'div' which contains text
+	return nil
+}
+
+func (r *Result) ingestDetail(doc *html.Node) error {
+	detailElement, err := getElementWithClassFromHTML(doc, GENRE_CLASS_NAME)
+	if err != nil {
+		detailElement, err = getElementWithClassFromHTML(doc, RELEASED_CLASS_NAME)
+		if err != nil {
+			return fmt.Errorf("error finding div with class %s or %s in response HTML: %e", GENRE_CLASS_NAME, RELEASED_CLASS_NAME, err)
+		}
+	}
+	r.Detail = strings.TrimSpace(detailElement.FirstChild.Data) // ASSUME: detailElement is expected to be a 'div' which contains text
+	return nil
+}
+
+func (r *Result) ingestTags(doc *html.Node) {
+	tagsElement, err := getElementWithClassFromHTML(doc, TAGS_CLASS_NAME)
+	if err == nil {
+		tagsString := strings.TrimSpace(tagsElement.FirstChild.Data) // ASSUME: tagsElement is expected to be a 'div' with a nested 'a' which contains text
+		tagsString = strings.Replace(tagsString, "tags:", "", 1)
+		for _, tagString := range strings.Split(tagsString, ",") {
+			r.Tags = append(r.Tags, strings.TrimSpace(tagString))
+		}
+	}
+}
+
 func (r *Result) GetResultFromHTML(doc *html.Node) error {
 	// Get metadata attribute string
 	outerLI, err := getElementWithClassFromHTML(doc, OUTER_RESULT_LI_CLASS)
@@ -100,10 +164,33 @@ func (r *Result) GetResultFromHTML(doc *html.Node) error {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", OUTER_RESULT_LI_CLASS, err)
 	}
 	// Get type and bandcamp ID from metadata attribute
-	r.ingestMetaDataAttribute(outerLI)
+	err = r.ingestMetaDataAttribute(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting metadata attribute: %e", err)
+	}
 	// Get art url from art img element
-	r.ingestArtTag(outerLI)
+	err = r.ingestArtTag(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting art tag: %e", err)
+	}
 	// Get item URL and search rank from "itemurl" div
-	r.ingestItemURLDiv(outerLI)
+	err = r.ingestItemURLDiv(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting item URL: %e", err)
+	}
+	err = r.ingestHeading(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting item heading: %e", err)
+	}
+	err = r.ingestSubHeading(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting item subheading: %e", err)
+	}
+	err = r.ingestDetail(outerLI)
+	if err != nil {
+		return fmt.Errorf("error ingesting item genre/release date: %e", err)
+	}
+	r.ingestTags(outerLI)
+
 	return nil
 }

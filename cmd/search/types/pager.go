@@ -13,14 +13,10 @@ import (
 )
 
 const (
-	SEARCH_PAGE_URL           = "https://bandcamp.com/search"
-	OUTER_RESULT_LI_CLASS     = "searchresult data-search"
-	RESULT_METADATA_ATTRIBUTE = "data-search"
-	RESULTS_CLASS             = "result-items"
-	ART_TAG                   = "img"
-	ITEM_URL_CLASS            = "itemurl"
-	PAGE_LIST_CLASS           = "pagelist"
-	SEARCH_RANK_PARAM_NAME    = "search_rank"
+	SEARCH_PAGE_URL       = "https://bandcamp.com/search"
+	OUTER_RESULT_LI_CLASS = "searchresult data-search"
+	RESULTS_CLASS         = "result-items"
+	PAGE_LIST_CLASS       = "pagelist"
 )
 
 type Pager struct {
@@ -166,7 +162,8 @@ func (p *Pager) getPageCountFromHTML(doc *html.Node) error {
 	// Get the HTML element that contains the li that represent results
 	resultsSection, err := getElementWithClassFromHTML(doc, PAGE_LIST_CLASS)
 	if err != nil {
-		return fmt.Errorf("error finding div with class %s in response HTML: %e", PAGE_LIST_CLASS, err)
+		p.pageCount = 1
+		return nil
 	}
 	// From the above, get all the li elements
 	pageListItems, err := getElementsWithTagFromHTML(resultsSection, "li")
