@@ -1,10 +1,10 @@
 package types
 
 import (
+	"bandcandy/bandcandy/core"
 	"bytes"
 	"fmt"
 	"io"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -46,7 +46,6 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 	request.AddQueryParam("item_type", string(itemType))
 	request.AddQueryParam("page", strconv.Itoa(page))
 
-	// request.SetHeader("accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8")
 	request.SetHeader("accept-language", "en-US,en;q=0.8")
 	request.SetHeader("sec-fetch-dest", "document")
 	request.SetHeader("sec-fetch-mode", "navigate")
@@ -67,79 +66,14 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 	return resp.Body, nil
 }
 
-func getElementWithClassFromHTML(doc *html.Node, class string) (output *html.Node, err error) {
-	var parse func(*html.Node)
-	parse = func(node *html.Node) {
-		classAttrIdx := slices.IndexFunc(node.Attr, func(a html.Attribute) bool {
-			return a.Key == "class"
-		})
-
-		// look for an element with the correct id
-		if classAttrIdx > -1 && node.Attr[classAttrIdx].Val == class {
-			output = node
-			return // base case
-		}
-		// recurse
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			parse(child)
-		}
-	}
-	parse(doc)
-	if output == nil {
-		err = fmt.Errorf("no elements with class '%s' found in HTML: %e", class, err)
-	}
-	return
-}
-
-func getElementsWithTagFromHTML(doc *html.Node, data string) (output []*html.Node, err error) {
-	var parse func(*html.Node)
-	parse = func(node *html.Node) {
-		if node.Data == data {
-			output = append(output, node)
-		}
-		// recurse
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			parse(child)
-		}
-	}
-	parse(doc)
-	if len(output) < 1 {
-		err = fmt.Errorf("no elements with tag name found in HTML")
-	}
-	return
-}
-
-func getValueFromAttribute(doc *html.Node, attrName string) (output string, err error) {
-	var parse func(*html.Node)
-	parse = func(node *html.Node) {
-		// look for the given attribute on that element
-		attrIdx := slices.IndexFunc(node.Attr, func(a html.Attribute) bool {
-			return a.Key == attrName
-		})
-		if attrIdx > -1 {
-			output = node.Attr[attrIdx].Val
-			return // base case
-		}
-		// recurse
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			parse(child)
-		}
-	}
-	parse(doc)
-	if output == "" {
-		return output, fmt.Errorf("no elements with attribute %s found in HTML: %e", attrName, err)
-	}
-	return
-}
-
 func (p *Pager) getResultsFromHTML(doc *html.Node) error {
 	// Get the HTML element that contains the li that represent results
-	resultsSection, err := getElementWithClassFromHTML(doc, RESULTS_CLASS)
+	resultsSection, err := core.GetElementWithClassFromHTML(doc, RESULTS_CLASS)
 	if err != nil {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", RESULTS_CLASS, err)
 	}
 	// From the above, get all the li elements
-	resultListItems, err := getElementsWithTagFromHTML(resultsSection, "li")
+	resultListItems, err := core.GetElementsWithTagFromHTML(resultsSection, "li")
 	if err != nil {
 		return fmt.Errorf("error finding element with tag %s in result HTML: %e", "li", err)
 	}
@@ -160,13 +94,13 @@ func (p *Pager) getResultsFromHTML(doc *html.Node) error {
 
 func (p *Pager) getPageCountFromHTML(doc *html.Node) error {
 	// Get the HTML element that contains the li that represent results
-	resultsSection, err := getElementWithClassFromHTML(doc, PAGE_LIST_CLASS)
+	resultsSection, err := core.GetElementWithClassFromHTML(doc, PAGE_LIST_CLASS)
 	if err != nil {
 		p.pageCount = 1
 		return nil
 	}
 	// From the above, get all the li elements
-	pageListItems, err := getElementsWithTagFromHTML(resultsSection, "li")
+	pageListItems, err := core.GetElementsWithTagFromHTML(resultsSection, "li")
 	if err != nil {
 		return fmt.Errorf("error finding element with tag %s in result HTML: %e", "li", err)
 	}
@@ -174,7 +108,7 @@ func (p *Pager) getPageCountFromHTML(doc *html.Node) error {
 		return fmt.Errorf("no page list items found in HTML: %e", err)
 	}
 	lastPageNumElement := pageListItems[len(pageListItems)-1]
-	lastPageNumLinkElements, err := getElementsWithTagFromHTML(lastPageNumElement, "a")
+	lastPageNumLinkElements, err := core.GetElementsWithTagFromHTML(lastPageNumElement, "a")
 	if err != nil || len(lastPageNumLinkElements) < 1 {
 		return fmt.Errorf("error finding 'a' element within last page number 'li': %e", err)
 	}

@@ -1,6 +1,7 @@
 package types
 
 import (
+	"bandcandy/bandcandy/core"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -44,15 +45,15 @@ type Result struct {
 Sets the Result's ItemURL and SearchRank from the result list item
 */
 func (r *Result) ingestItemURLDiv(doc *html.Node) error {
-	itemURLDiv, err := getElementWithClassFromHTML(doc, ITEM_URL_CLASS)
+	itemURLDiv, err := core.GetElementWithClassFromHTML(doc, ITEM_URL_CLASS)
 	if err != nil {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", ITEM_URL_CLASS, err)
 	}
-	itemURLAs, err := getElementsWithTagFromHTML(itemURLDiv, "a")
+	itemURLAs, err := core.GetElementsWithTagFromHTML(itemURLDiv, "a")
 	if err != nil || len(itemURLAs) < 1 {
 		return fmt.Errorf("error finding element with tag %s in response HTML: %e", "a", err)
 	}
-	itemLinkEscaped, err := getValueFromAttribute(itemURLAs[0], "href")
+	itemLinkEscaped, err := core.GetValueFromAttribute(itemURLAs[0], "href")
 	if err != nil {
 		return fmt.Errorf("error finding %s on art img %e", "href", err)
 	}
@@ -78,11 +79,11 @@ func (r *Result) ingestItemURLDiv(doc *html.Node) error {
 Sets the Result's ArtURL from the result list item
 */
 func (r *Result) ingestArtTag(doc *html.Node) error {
-	artDivs, err := getElementsWithTagFromHTML(doc, ART_TAG)
+	artDivs, err := core.GetElementsWithTagFromHTML(doc, ART_TAG)
 	if err != nil || len(artDivs) < 1 {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", OUTER_RESULT_LI_CLASS, err)
 	}
-	r.ArtURL, err = getValueFromAttribute(artDivs[0], "src")
+	r.ArtURL, err = core.GetValueFromAttribute(artDivs[0], "src")
 	if err != nil {
 		return fmt.Errorf("error finding %s on art img %e", "src", err)
 	}
@@ -93,7 +94,7 @@ func (r *Result) ingestArtTag(doc *html.Node) error {
 Sets the Result's Type and BandcampID from the result list item
 */
 func (r *Result) ingestMetaDataAttribute(doc *html.Node) error {
-	escapedDataSearchString, err := getValueFromAttribute(doc, RESULT_METADATA_ATTRIBUTE)
+	escapedDataSearchString, err := core.GetValueFromAttribute(doc, RESULT_METADATA_ATTRIBUTE)
 	if err != nil {
 		return fmt.Errorf("error finding attribute name %s in HTML: %e", RESULT_METADATA_ATTRIBUTE, err)
 	}
@@ -109,11 +110,11 @@ func (r *Result) ingestMetaDataAttribute(doc *html.Node) error {
 }
 
 func (r *Result) ingestHeading(doc *html.Node) error {
-	headingElement, err := getElementWithClassFromHTML(doc, HEADING_CLASS_NAME)
+	headingElement, err := core.GetElementWithClassFromHTML(doc, HEADING_CLASS_NAME)
 	if err != nil {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", HEADING_CLASS_NAME, err)
 	}
-	anchorElements, err := getElementsWithTagFromHTML(headingElement, "a")
+	anchorElements, err := core.GetElementsWithTagFromHTML(headingElement, "a")
 	if err != nil || len(anchorElements) < 1 {
 		return fmt.Errorf("error finding element with tag %s in heading element HTML: %e", "a", err)
 	}
@@ -122,7 +123,7 @@ func (r *Result) ingestHeading(doc *html.Node) error {
 }
 
 func (r *Result) ingestSubHeading(doc *html.Node) error {
-	subHeadingElement, err := getElementWithClassFromHTML(doc, SUBHEADING_CLASS_NAME)
+	subHeadingElement, err := core.GetElementWithClassFromHTML(doc, SUBHEADING_CLASS_NAME)
 	if err != nil {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", SUBHEADING_CLASS_NAME, err)
 	}
@@ -135,9 +136,9 @@ func (r *Result) ingestSubHeading(doc *html.Node) error {
 }
 
 func (r *Result) ingestDetail(doc *html.Node) error {
-	detailElement, err := getElementWithClassFromHTML(doc, GENRE_CLASS_NAME)
+	detailElement, err := core.GetElementWithClassFromHTML(doc, GENRE_CLASS_NAME)
 	if err != nil {
-		detailElement, err = getElementWithClassFromHTML(doc, RELEASED_CLASS_NAME)
+		detailElement, err = core.GetElementWithClassFromHTML(doc, RELEASED_CLASS_NAME)
 		if err != nil {
 			return fmt.Errorf("error finding div with class %s or %s in response HTML: %e", GENRE_CLASS_NAME, RELEASED_CLASS_NAME, err)
 		}
@@ -147,7 +148,7 @@ func (r *Result) ingestDetail(doc *html.Node) error {
 }
 
 func (r *Result) ingestTags(doc *html.Node) {
-	tagsElement, err := getElementWithClassFromHTML(doc, TAGS_CLASS_NAME)
+	tagsElement, err := core.GetElementWithClassFromHTML(doc, TAGS_CLASS_NAME)
 	if err == nil {
 		tagsString := strings.TrimSpace(tagsElement.FirstChild.Data) // ASSUME: tagsElement is expected to be a 'div' with a nested 'a' which contains text
 		tagsString = strings.Replace(tagsString, "tags:", "", 1)
@@ -159,7 +160,7 @@ func (r *Result) ingestTags(doc *html.Node) {
 
 func (r *Result) GetResultFromHTML(doc *html.Node) error {
 	// Get metadata attribute string
-	outerLI, err := getElementWithClassFromHTML(doc, OUTER_RESULT_LI_CLASS)
+	outerLI, err := core.GetElementWithClassFromHTML(doc, OUTER_RESULT_LI_CLASS)
 	if err != nil {
 		return fmt.Errorf("error finding div with class %s in response HTML: %e", OUTER_RESULT_LI_CLASS, err)
 	}
