@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bandcandy/bandcandy/cmd/play"
 	"bandcandy/bandcandy/cmd/tags"
 	"bufio"
 	"bytes"
@@ -297,6 +298,7 @@ var rootCmd = &cobra.Command{
 func init() {
 
 	rootCmd.AddCommand(tags.InitTagsCommand())
+	rootCmd.AddCommand(play.InitPlayCommand())
 
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")
