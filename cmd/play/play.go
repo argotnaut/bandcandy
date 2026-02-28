@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/imroc/req/v3"
 	"github.com/spf13/cobra"
@@ -35,7 +35,7 @@ func InitPlayCommand() *cobra.Command {
 			url := args[0]
 			resp, err := getAudioFromURL(url)
 			if err != nil {
-				panic(fmt.Errorf("error getting audio from url '%s': %e", url))
+				panic(fmt.Errorf("error getting audio from url '%s': %e", url, err))
 			}
 			respBytes, err := io.ReadAll(resp)
 			if err != nil {
@@ -45,10 +45,8 @@ func InitPlayCommand() *cobra.Command {
 			if err != nil {
 				log.Fatalf("Error creating the audio player: %+v", err)
 			}
-			for {
-				time.Sleep(time.Second / 6)
-				player.Update()
-			}
+			model := types.NewPlayerComponent(*player)
+			tea.NewProgram(model, tea.WithAltScreen()).Run()
 		},
 	}
 

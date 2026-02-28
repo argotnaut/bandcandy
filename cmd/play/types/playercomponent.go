@@ -1,0 +1,81 @@
+package types
+
+import (
+	tui "bandcandy/bandcandy/tui"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+type PlayerComponent struct {
+	seekBar tui.SeekBar
+	player  Player
+}
+
+func NewPlayerComponent(player Player) PlayerComponent {
+	var output PlayerComponent
+	output.player = player
+	getCurrentPosition := func() time.Duration { return output.player.audioPlayer.Position() }
+	getTotalDuration := func() time.Duration { return output.player.total }
+	playPause := func() {
+		if output.player.audioPlayer.IsPlaying() {
+			output.player.audioPlayer.Pause()
+		} else {
+			output.player.audioPlayer.Play()
+		}
+	}
+	seek := func(t time.Duration) {
+		output.player.audioPlayer.SetPosition(
+			max(0, min(t, getTotalDuration())),
+		)
+	}
+	rewind := func() { output.player.audioPlayer.SetPosition(0) }
+	stop := func() {
+		output.player.audioPlayer.SetPosition(getTotalDuration())
+		output.player.audioPlayer.Pause()
+	}
+	output.seekBar = tui.NewSeekBar(
+		getTotalDuration,
+		getCurrentPosition,
+	)
+	output.seekBar.PlayPause = playPause
+	output.seekBar.SetPosition = seek
+	output.seekBar.Rewind = rewind
+	output.seekBar.Stop = stop
+	return output
+}
+
+type tickMsg time.Time
+
+func tickCmd() tea.Cmd {
+	return tea.Tick(time.Second/6, func(t time.Time) tea.Msg {
+		return tickMsg(t)
+	})
+}
+
+func (p PlayerComponent) Init() tea.Cmd {
+	return tickCmd()
+}
+
+func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmds := []tea.Cmd{tickCmd()}
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "q", "ctrl+c":
+			return p, tea.Quit
+		}
+	}
+	if _, ok := msg.(tickMsg); ok {
+		p.player.Update()
+	}
+	newSeekBar, newCmd := p.seekBar.Update(msg)
+	p.seekBar, _ = newSeekBar.(tui.SeekBar)
+	cmds = append(cmds, newCmd)
+
+	return p, tea.Batch(cmds...)
+}
+
+func (p PlayerComponent) View() string {
+	return p.seekBar.View()
+}

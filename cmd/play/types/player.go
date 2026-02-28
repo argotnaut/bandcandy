@@ -7,10 +7,6 @@ import (
 	"log"
 	"time"
 
-	// "github.com/hajimehoshi/ebiten/v2/audio"
-	// "github.com/hajimehoshi/ebiten/v2/audio/mp3"
-	// "github.com/hajimehoshi/ebiten/v2/audio/vorbis"
-	// "github.com/hajimehoshi/ebiten/v2/audio/wav"
 	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/hajimehoshi/ebiten/v2/audio/mp3"
 	"github.com/hajimehoshi/ebiten/v2/audio/vorbis"
@@ -69,10 +65,12 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 	if err != nil {
 		return nil, err
 	}
+	samplesInStream := float64(stream.Length()) / float64(bytesPerSample)
+	secondsInStream := samplesInStream / AUDIO_PLAYER_SAMPLE_RATE
 	player := &Player{
 		audioContext:  audioContext,
 		audioPlayer:   audioPlayer,
-		total:         time.Second * time.Duration(stream.Length()) / bytesPerSample / AUDIO_PLAYER_SAMPLE_RATE,
+		total:         time.Duration(secondsInStream) * time.Second,
 		volume128:     AUDIO_PLAYER_INITIAL_VOLUME,
 		seCh:          make(chan []byte),
 		audioFileType: audioFileType,
@@ -96,6 +94,14 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 		player.seCh <- b
 	}()
 	return player, nil
+}
+
+func (p Player) GetCurrent() time.Duration {
+	return p.current
+}
+
+func (p Player) GetTotal() time.Duration {
+	return p.total
 }
 
 func (p *Player) Close() error {
