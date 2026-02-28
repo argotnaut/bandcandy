@@ -23,17 +23,31 @@ const (
 	AUDIO_PLAYER_INITIAL_VOLUME = 128
 )
 
+/*
+Manages an audio player, keeping track of its play state, position, and duration
+*/
 type Player struct {
-	audioContext  *audio.Context
-	audioPlayer   *audio.Player
-	current       time.Duration
-	total         time.Duration
-	seBytes       []byte
-	seCh          chan []byte
-	volume128     int
+	// The state of the audio player
+	audioContext *audio.Context
+	// The audio player being used to play the stream
+	audioPlayer *audio.Player
+	// The current position in the audio stream (in time)
+	current time.Duration
+	// The total duration of the audio stream (in time)
+	total time.Duration
+	// Audio stream bytes
+	seBytes []byte
+	// Audio stream channel
+	seCh chan []byte
+	// Volume of the audio player
+	volume int
+	// The type of audio file being played (mp3, wav, etc.)
 	audioFileType AudioFileType
 }
 
+/*
+Initializes a new Player with default values
+*/
 func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []byte) (*Player, error) {
 	type audioStream interface {
 		io.ReadSeeker
@@ -71,7 +85,7 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 		audioContext:  audioContext,
 		audioPlayer:   audioPlayer,
 		total:         time.Duration(secondsInStream) * time.Second,
-		volume128:     AUDIO_PLAYER_INITIAL_VOLUME,
+		volume:        AUDIO_PLAYER_INITIAL_VOLUME,
 		seCh:          make(chan []byte),
 		audioFileType: audioFileType,
 	}
@@ -96,18 +110,30 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 	return player, nil
 }
 
+/*
+Returns the current position of the audio player
+*/
 func (p Player) GetCurrent() time.Duration {
 	return p.current
 }
 
+/*
+Returns the total duration of the audio player
+*/
 func (p Player) GetTotal() time.Duration {
 	return p.total
 }
 
+/*
+Close the audio stream
+*/
 func (p *Player) Close() error {
 	return p.audioPlayer.Close()
 }
 
+/*
+Continue playing the audio stream and update the current play position
+*/
 func (p *Player) Update() error {
 	select {
 	case p.seBytes = <-p.seCh:

@@ -11,18 +11,29 @@ import (
 )
 
 const (
-	DEFAULT_FORWARD_INTERVAL_SEC  = 30
-	DEFAULT_BACKWARD_INTERVAL_SEC = 15
+	DEFAULT_FORWARD_INTERVAL_SEC  = 30 // The number of seconds by which to jump the seeker forward
+	DEFAULT_BACKWARD_INTERVAL_SEC = 15 // The number of seconds by which to jump the seeker backward
 )
 
+/*
+Stores the key mapping for seeker controls
+*/
 type KeyMap struct {
+	// Toggle play state
 	PlayPause key.Binding
-	Forward   key.Binding
-	Backward  key.Binding
-	Rewind    key.Binding
-	End       key.Binding
+	// Seek forward
+	Forward key.Binding
+	// Seek backward
+	Backward key.Binding
+	// Seek to the beginning
+	Rewind key.Binding
+	// Seek to the end
+	End key.Binding
 }
 
+/*
+Return the given string with key names bolded
+*/
 func formatKeyString(input string) string {
 	const SEPERATOR = "+"
 	keys := strings.Split(input, SEPERATOR)
@@ -34,6 +45,9 @@ func formatKeyString(input string) string {
 	return strings.Join(formattedKeys, SEPERATOR)
 }
 
+/*
+Return a formatted string showing the help messages from a KeyMap
+*/
 func (k KeyMap) HelpString() string {
 	backwardHelp := formatKeyString(k.Backward.Help().Key) + " - " + k.Backward.Help().Desc
 	playPauseHelp := formatKeyString(k.PlayPause.Help().Key) + " - " + k.PlayPause.Help().Desc
@@ -46,26 +60,44 @@ func (k KeyMap) HelpString() string {
 
 }
 
+/*
+A TUI element that allows users to see and manipulate the state of an audio stream
+*/
 type SeekBar struct {
-	TotalDuration    func() time.Duration
-	CurrentTime      func() time.Duration
-	PlayPause        func()
-	SetPosition      func(time.Duration)
-	Rewind           func()
-	Stop             func()
-	ForwardInterval  time.Duration
+	// Returns the total duration of the audio
+	TotalDuration func() time.Duration
+	// Returns the current position of the player in the audio
+	CurrentTime func() time.Duration
+	// Whether the audio player is playing
+	PlayPause func()
+	// Sets the position of the player within the stream
+	SetPosition func(time.Duration)
+	// Seeks to the begining of the stream
+	Rewind func()
+	// Seeks to the end of the stream
+	Stop func()
+	// The amount of time by which to seek forward in the stream
+	ForwardInterval time.Duration
+	// The amount of time by which to seek backward in the stream
 	BackwardInterval time.Duration
-	KeyMap           KeyMap
-	style            lipgloss.Style
-	size             tea.WindowSizeMsg
-	padding          tea.WindowSizeMsg
+	// The map of keys used for contolling the seekbar
+	KeyMap KeyMap
+	// The style with which to render the seekbar
+	style lipgloss.Style
+	// The size of the seekbar
+	size tea.WindowSizeMsg
+	// The horizontal and vertical padding for the seekbar
+	padding tea.WindowSizeMsg
 }
 
+/*
+Initializes a KeyMap with defaults
+*/
 func (s SeekBar) NewDefaultKeyMap() KeyMap {
 	return KeyMap{
 		PlayPause: key.NewBinding(
 			key.WithKeys(" "),
-			key.WithHelp("space", "play-pause"),
+			key.WithHelp("space", "play/pause"),
 		),
 		Forward: key.NewBinding(
 			key.WithKeys("alt+f"),
@@ -76,16 +108,19 @@ func (s SeekBar) NewDefaultKeyMap() KeyMap {
 			key.WithHelp("alt+b", fmt.Sprintf("backward %s", s.BackwardInterval.String())),
 		),
 		Rewind: key.NewBinding(
-			key.WithKeys("ctrl+b"),
-			key.WithHelp("ctrl+b", "jump to start"),
+			key.WithKeys("ctrl+a"),
+			key.WithHelp("ctrl+a", "jump to start"),
 		),
 		End: key.NewBinding(
-			key.WithKeys("ctrl+f"),
-			key.WithHelp("ctrl+f", "jump to end"),
+			key.WithKeys("ctrl+e"),
+			key.WithHelp("ctrl+e", "jump to end"),
 		),
 	}
 }
 
+/*
+Initializes a seekbar with defaults
+*/
 func NewSeekBar(totalDuration func() time.Duration, currentTime func() time.Duration) SeekBar {
 	output := SeekBar{
 		TotalDuration:    totalDuration,
@@ -106,11 +141,17 @@ func NewSeekBar(totalDuration func() time.Duration, currentTime func() time.Dura
 	return output
 }
 
+/*
+Returns the given seekbar with the given horizontal and vertical padding
+*/
 func (m SeekBar) WithPadding(padding tea.WindowSizeMsg) SeekBar {
 	m.padding = padding
 	return m
 }
 
+/*
+Handles the given keyMsg according to the SeekBar's KeyMap
+*/
 func (m *SeekBar) handleSelectionKey(msg tea.KeyMsg) {
 	switch {
 	case key.Matches(msg, m.KeyMap.PlayPause):

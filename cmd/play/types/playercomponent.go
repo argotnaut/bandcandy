@@ -7,11 +7,17 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+/*
+The TUI component that handles the audio player and seekbar
+*/
 type PlayerComponent struct {
 	seekBar tui.SeekBar
 	player  Player
 }
 
+/*
+Initializes a PlayerComponent
+*/
 func NewPlayerComponent(player Player) PlayerComponent {
 	var output PlayerComponent
 	output.player = player
@@ -45,8 +51,14 @@ func NewPlayerComponent(player Player) PlayerComponent {
 	return output
 }
 
+/*
+A tea.Msg used to update the audio player
+*/
 type tickMsg time.Time
 
+/*
+Returns a tickMsg which repeats every 6th of a second as a tea.Cmd
+*/
 func tickCmd() tea.Cmd {
 	return tea.Tick(time.Second/6, func(t time.Time) tea.Msg {
 		return tickMsg(t)
@@ -54,7 +66,7 @@ func tickCmd() tea.Cmd {
 }
 
 func (p PlayerComponent) Init() tea.Cmd {
-	return tickCmd()
+	return tickCmd() // Initialize with tickCmd() to update the audio player's position
 }
 
 func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

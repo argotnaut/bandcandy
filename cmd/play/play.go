@@ -12,6 +12,9 @@ import (
 	"github.com/spf13/cobra"
 )
 
+/*
+Get the response from the given URL
+*/
 func getAudioFromURL(url string) (io.Reader, error) {
 	client := req.C()
 	client.ImpersonateChrome()
