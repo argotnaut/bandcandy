@@ -45,7 +45,7 @@ func InitDiscoverCommand() *cobra.Command {
 				)
 			}
 			for i := 2; i <= pageCount; i++ {
-				fmt.Printf("Requesting page %d\r", i)
+				fmt.Printf("Requesting page %d\n\033[1A\033[K", i)
 				err = pager.GetNextPage()
 				if err != nil {
 					log.Fatalf("error getting next page: %e", err)
