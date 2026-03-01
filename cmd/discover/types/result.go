@@ -1,7 +1,5 @@
 package types
 
-import "bandcandy/bandcandy/core/types"
-
 /*
 An image as represented by the responses from the discovery page
 */
@@ -17,6 +15,24 @@ type Price struct {
 	Amount   int    `json:"amount"`
 	Currency string `json:"currency"`
 	IsMoney  bool   `json:"is_money"`
+}
+
+/*
+A track as it appears in the discovery page results
+*/
+type Track struct {
+	// The track's ID in Bandcamp
+	Id int `json:"id"`
+	// The name of the track
+	Title string `json:"title"`
+	// The name of the track's band
+	BandName string `json:"band_name"`
+	// The ID of the track's band in Bandcamp
+	BandId int `json:"band_id"`
+	// The URL at which the track can be streamed
+	StreamUrl string `json:"stream_url"`
+	// Duration of the track in seconds
+	Duration float32 `json:"duration"`
 }
 
 /*
@@ -39,7 +55,7 @@ type Result struct {
 	Price           Price       `json:"price"`
 	BandGenreId     int         `json:"band_genre_id"`
 	BandLocation    string      `json:"band_location"`
-	FeaturedTrack   types.Track `json:"featured_track"`
+	FeaturedTrack   Track       `json:"featured_track"`
 	IsAlbumPreorder bool        `json:"is_album_preorder"`
 	ReleaseDate     string      `json:"release_date"`
 	TrackCount      int         `json:"track_count"`
