@@ -16,9 +16,12 @@ import (
 )
 
 const (
-	TRALBUM_INFO_ATTR_NAME = "data-tralbum"
+	TRALBUM_INFO_ATTR_NAME = "data-tralbum" // The name of the HTML tag attribute that holds the track/album info
 )
 
+/*
+Makes the web request to an album page and returns the response
+*/
 func getAlbumPage(url string) (io.Reader, error) {
 	client := req.C()
 	client.ImpersonateChrome()
@@ -36,6 +39,9 @@ func getAlbumPage(url string) (io.Reader, error) {
 	return resp.Body, nil
 }
 
+/*
+Returns the track/album data from the bytes of the web response
+*/
 func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err error) {
 	respBytes, err := io.ReadAll(resp)
 	if err != nil {

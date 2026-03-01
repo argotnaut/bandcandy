@@ -6,6 +6,9 @@ const (
 	MP3_FILE_LINK_FIELD_NAME = "mp3-128"
 )
 
+/*
+A track's information as provided by a track or album page
+*/
 type TrackInfo struct {
 	Id                int               `json:"id"`
 	TrackId           int               `json:"track_id"`
@@ -27,6 +30,9 @@ type TrackInfo struct {
 	IsDraft           bool              `json:"is_draft"`
 }
 
+/*
+Returns the link to the track's audio file
+*/
 func (t TrackInfo) GetFileLink() (string, error) {
 	// Try to get the MP3 file link
 	if mp3Link, ok := t.File[MP3_FILE_LINK_FIELD_NAME]; ok {
