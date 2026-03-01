@@ -5,8 +5,8 @@ type Band struct {
 	Albums []*Album
 }
 
-func (b *Band) GetSongs() (output []Track) {
-	for _, album := range b.Albums {
+func (a *Band) GetTracks() (output []Track) {
+	for _, album := range a.Albums {
 		if album != nil {
 			output = append(output, album.Tracks...)
 		}

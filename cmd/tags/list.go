@@ -19,6 +19,9 @@ const (
 	DISCOVERY_METADATA_DIV_ID = "DiscoverApp"
 )
 
+/*
+A struct representing the data structure in the discovery page which lists available tags
+*/
 type DataBlob struct {
 	AppData struct {
 		InitialState struct {
@@ -33,6 +36,9 @@ type DataBlob struct {
 	} `json:"appData"`
 }
 
+/*
+Makes the web request to the discover page and returns the response bytes
+*/
 func getDiscoverPage() (io.Reader, error) {
 	client := req.C()
 	client.ImpersonateChrome()
@@ -47,6 +53,9 @@ func getDiscoverPage() (io.Reader, error) {
 	return resp.Body, nil
 }
 
+/*
+Parses the HTML of the discover page response and returns the string of the tag list object
+*/
 func getDataBlobFromHTML(doc *html.Node) (dataBlob string, err error) {
 	var parse func(*html.Node)
 	parse = func(node *html.Node) {
@@ -78,6 +87,9 @@ func getDataBlobFromHTML(doc *html.Node) (dataBlob string, err error) {
 	return
 }
 
+/*
+Makes the web request to the discovery page and parses the response into a list of tags
+*/
 func getTagsFromDiscoverPage() ([]types.Tag, error) {
 	resp, err := getDiscoverPage()
 	if err != nil {
@@ -139,7 +151,6 @@ func InitListCommand() *cobra.Command {
 			if err != nil {
 				log.Fatalf("error marshalling tags slice to bytes %e", err)
 			}
-
 			fmt.Println(string(outputBytes))
 		},
 	}
