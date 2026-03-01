@@ -62,7 +62,7 @@ func InitSearchCommand() *cobra.Command {
 	var getAllPages bool
 	searchCmd := &cobra.Command{
 		Use:   "search",
-		Short: "Search for objects",
+		Short: "Search for bands, albums, and tracks",
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			pager := types.NewPagerFromSearchTerm(args[0])
@@ -109,7 +109,7 @@ func InitSearchCommand() *cobra.Command {
 	// The "--all" flag should be used with caution, as Bandcamp will block requests if too many are made
 	searchCmd.Flags().BoolVarP(&getAllPages, "all", "a", false, "Requests all pages in the results")
 	searchCmd.Flags().MarkHidden("all")
-	searchCmd.Flags().StringVarP(&objectType, OBJECT_TYPE_FLAG_NAME, "t", "", "The type of object to search for")
+	searchCmd.Flags().StringVarP(&objectType, OBJECT_TYPE_FLAG_NAME, "t", "", "The type of object to search for (default all)")
 	searchCmd.RegisterFlagCompletionFunc(OBJECT_TYPE_FLAG_NAME,
 		func(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {
 			completions := []string{}
