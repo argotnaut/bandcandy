@@ -151,7 +151,6 @@ func InitListCommand() *cobra.Command {
 			if err != nil {
 				log.Fatalf("error marshalling tags slice to bytes %e", err)
 			}
-
 			fmt.Println(string(outputBytes))
 		},
 	}
