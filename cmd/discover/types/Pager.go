@@ -17,14 +17,25 @@ const (
 	DEFAULT_BATCH_RESULT_SIZE = 60
 )
 
+/*
+Manages paging through the results from the discovery page
+*/
 type Pager struct {
-	Tags             []types.Tag
-	Cursor           string
-	BatchResultSize  int
-	Results          []Result
+	// The tags used to search for results
+	Tags []types.Tag
+	// A string representing the last page of results received
+	Cursor string
+	// The requested number of results in a page
+	BatchResultSize int
+	// The slice of results from the last request to the discover page
+	Results []Result
+	// The number of results received in the response to the last request
 	TotalResultCount int
 }
 
+/*
+Initializes a new pager with defaults from the given tags
+*/
 func NewPagerFromTags(tags []types.Tag) Pager {
 	return Pager{
 		Tags:             tags,
@@ -34,6 +45,9 @@ func NewPagerFromTags(tags []types.Tag) Pager {
 	}
 }
 
+/*
+Returns a new request based on the given client, using the given tags, and the presets defined in the Pager
+*/
 func (p Pager) newRequestFromTags(client *req.Client, tags []types.Tag) *req.Request {
 	request := client.R()
 
@@ -42,19 +56,7 @@ func (p Pager) newRequestFromTags(client *req.Client, tags []types.Tag) *req.Req
 	request.SetBodyJsonMarshal(
 		requestBody,
 	)
-	req.SetHeader("accept", "*/*")
-	req.SetHeader("accept-language", "en-US,en;q=0.8")
-	req.SetHeader("content-type", "application/json; charset=UTF-8")
-	req.SetHeader("origin", "https://bandcamp.com")
-	req.SetHeader("priority", "u=1, i")
-	req.SetHeader("sec-ch-ua", "\"Not:A-Brand\";v=\"99\", \"Brave\";v=\"145\", \"Chromium\";v=\"145\"")
-	req.SetHeader("sec-ch-ua-mobile", "?0")
-	req.SetHeader("sec-ch-ua-platform", "\"Linux\"")
-	req.SetHeader("sec-fetch-dest", "empty")
-	req.SetHeader("sec-fetch-mode", "cors")
-	req.SetHeader("sec-fetch-site", "same-origin")
-	req.SetHeader("sec-gpc", "1")
-	req.SetHeader("Cookie", "cookie_preferences={\"allow\":[]}")
+
 	tagURLString := ""
 	for _, tag := range tags {
 		tagURLString += "+" + tag.Slug
@@ -63,6 +65,9 @@ func (p Pager) newRequestFromTags(client *req.Client, tags []types.Tag) *req.Req
 	return request
 }
 
+/*
+Makes the web request to the discover page using the Pager's values
+*/
 func (p Pager) getDiscoverPageForTags(tags []types.Tag) (output Response, err error) {
 	client := req.C()
 	client.ImpersonateChrome()
@@ -95,6 +100,10 @@ func (p Pager) getDiscoverPageForTags(tags []types.Tag) (output Response, err er
 	return output, nil
 }
 
+/*
+Makes the web request to the discover page according to the current
+values in Pager and updates Pager according to the results received
+*/
 func (p *Pager) GetNextPage() error {
 	response, err := p.getDiscoverPageForTags(p.Tags)
 	if err != nil {

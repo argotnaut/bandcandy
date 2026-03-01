@@ -1,5 +1,8 @@
 package types
 
+/*
+The response provided by the discovery page
+*/
 type Response struct {
 	Results                 []Result    `json:"results"`
 	ResultCount             int         `json:"result_count"`

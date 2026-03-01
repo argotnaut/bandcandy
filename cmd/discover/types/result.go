@@ -2,17 +2,26 @@ package types
 
 import "bandcandy/bandcandy/core/types"
 
+/*
+An image as represented by the responses from the discovery page
+*/
 type Image struct {
 	ImageId int  `json:"image_id"`
 	IsArt   bool `json:"is_art"`
 }
 
+/*
+A price as represented by the responses from the discover page
+*/
 type Price struct {
 	Amount   int    `json:"amount"`
 	Currency string `json:"currency"`
 	IsMoney  bool   `json:"is_money"`
 }
 
+/*
+A result of the web request to the discover page
+*/
 type Result struct {
 	ItemId          int         `json:"item_id"`
 	ItemType        string      `json:"item_type"`
