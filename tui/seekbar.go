@@ -57,7 +57,6 @@ func (k KeyMap) HelpString() string {
 		playPauseHelp,
 		forwardHelp,
 	}, "   ")
-
 }
 
 /*
