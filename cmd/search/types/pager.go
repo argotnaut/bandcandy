@@ -7,6 +7,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/imroc/req/v3"
 	"golang.org/x/net/html"
@@ -57,18 +58,31 @@ Makes the web request to the search page and returns the bytes of the response
 func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Reader, error) {
 	client := req.C()
 	client.ImpersonateChrome()
-	request := client.R()
-	request.SetURL(SEARCH_PAGE_URL)
-	request.AddQueryParam("q", term)
-	request.AddQueryParam("item_type", string(itemType))
-	request.AddQueryParam("page", strconv.Itoa(page))
 
-	resp, err := request.Get(SEARCH_PAGE_URL)
+	getNewRequest := func(term string, itemType ObjectType, page int) *req.Request {
+		newRequest := client.R()
+		newRequest.SetURL(SEARCH_PAGE_URL)
+		newRequest.AddQueryParam("q", term)
+		newRequest.AddQueryParam("item_type", string(itemType))
+		newRequest.AddQueryParam("page", strconv.Itoa(page))
+		return newRequest
+	}
+
+	resp, err := getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %e\n", err)
 	}
 	if !resp.IsSuccessState() {
-		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+		// return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+		if resp.StatusCode == 429 {
+			time.Sleep(time.Duration(time.Second * 10))
+			resp, err = getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
+			if err != nil {
+				return resp.Body, fmt.Errorf("request failed after getting status 429 and waiting: %e\n", err)
+			}
+		} else {
+			return resp.Body, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String())
+		}
 	}
 
 	return resp.Body, nil
@@ -124,7 +138,14 @@ func (p *Pager) getPageCountFromHTML(doc *html.Node) error {
 	lastPageNumElement := pageListItems[len(pageListItems)-1]
 	lastPageNumLinkElements, err := core.GetElementsWithTagFromHTML(lastPageNumElement, "a")
 	if err != nil || len(lastPageNumLinkElements) < 1 {
-		return fmt.Errorf("error finding 'a' element within last page number 'li': %e", err)
+		/*
+			If the last page number li is the selected one, it will
+			have a 'span' instead of an 'a' tag
+		*/
+		lastPageNumLinkElements, err = core.GetElementsWithTagFromHTML(lastPageNumElement, "span")
+		if err != nil || len(lastPageNumLinkElements) < 1 {
+			return fmt.Errorf("error finding 'a' or 'span' element within last page number 'li': %e", err)
+		}
 	}
 	lastPageNum := lastPageNumLinkElements[0].FirstChild.Data // ASSUME: these li elements should have only one child, an 'a' element with the page number within it
 

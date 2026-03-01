@@ -4,6 +4,7 @@ import (
 	"bandcandy/bandcandy/cmd/search/types"
 	"encoding/json"
 	"fmt"
+	"log"
 	"slices"
 	"strings"
 
@@ -57,6 +58,8 @@ func mapStringToObjectType(input string) types.ObjectType {
 
 func InitSearchCommand() *cobra.Command {
 	var objectType string
+	var pageCount int
+	var getAllPages bool
 	searchCmd := &cobra.Command{
 		Use:   "search",
 		Short: "Search for objects",
@@ -64,19 +67,48 @@ func InitSearchCommand() *cobra.Command {
 		Run: func(cmd *cobra.Command, args []string) {
 			pager := types.NewPagerFromSearchTerm(args[0])
 			pager.Type = mapStringToObjectType(objectType)
-			err := pager.GetNextPage()
-			if err != nil {
-				panic(err)
+
+			var results []types.Result
+			var err error
+			addNextPageToResults := func() {
+				err = pager.GetNextPage()
+				if err != nil {
+					log.Fatalf("error getting next page: %e", err)
+				}
+				results = append(results, pager.Results...)
+			}
+			addNextPageToResults() // Get initial page of results
+			if getAllPages {
+				pageCount = pager.GetPageCount()
+			}
+			for i := 2; i <= pageCount; i++ {
+				fmt.Printf("Requesting page %d\r", i)
+				err = pager.GetNextPage()
+				if err != nil {
+					log.Fatalf("error getting next page: %e", err)
+				}
+				results = append(results, pager.Results...)
 			}
 
-			output, err := json.MarshalIndent(pager.Results, "", "    ")
+			outputObject := struct {
+				PageCount int
+				Results   []types.Result
+			}{
+				PageCount: pager.GetPageCount(),
+				Results:   pager.Results,
+			}
+			output, err := json.MarshalIndent(outputObject, "", "    ")
 			if err != nil {
 				panic(err)
 			}
-			fmt.Println(string(output))
+			fmt.Printf("\r\n\033[1A\033[K%s\n", string(output))
 		},
 	}
 
+	searchCmd.Flags().IntVarP(&pageCount, "page-count", "c", 1, "The number of pages of results to request")
+	// The "--all" flag should be used with caution, as Bandcamp will block requests if too many are made
+	searchCmd.Flags().BoolVarP(&getAllPages, "all", "a", false, "Requests all pages in the results")
+	searchCmd.Flags().MarkHidden("all")
 	searchCmd.Flags().StringVarP(&objectType, OBJECT_TYPE_FLAG_NAME, "t", "", "The type of object to search for")
 	searchCmd.RegisterFlagCompletionFunc(OBJECT_TYPE_FLAG_NAME,
 		func(cmd *cobra.Command, args []string, toComplete string) ([]cobra.Completion, cobra.ShellCompDirective) {

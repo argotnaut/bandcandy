@@ -138,10 +138,12 @@ func (r *Result) ingestSubHeading(doc *html.Node) error {
 func (r *Result) ingestDetail(doc *html.Node) error {
 	detailElement, err := core.GetElementWithClassFromHTML(doc, GENRE_CLASS_NAME)
 	if err != nil {
-		detailElement, err = core.GetElementWithClassFromHTML(doc, RELEASED_CLASS_NAME)
-		if err != nil {
-			return fmt.Errorf("error finding div with class %s or %s in response HTML: %e", GENRE_CLASS_NAME, RELEASED_CLASS_NAME, err)
-		}
+		detailElement, _ = core.GetElementWithClassFromHTML(doc, RELEASED_CLASS_NAME)
+		/*
+			If the above line causes an error, it is assumed that the
+			result was a "Label", and so had no detail to parse
+		*/
+		return nil
 	}
 	r.Detail = strings.TrimSpace(detailElement.FirstChild.Data) // ASSUME: detailElement is expected to be a 'div' which contains text
 	return nil
