@@ -165,7 +165,6 @@ func trimBadHTML(htmlBytes []byte) []byte {
 	if resultsStartIdx > -1 {
 		output = output[resultsStartIdx:]
 	}
-
 	return []byte(output)
 }
 
