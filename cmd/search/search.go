@@ -7,6 +7,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"bandcandy/bandcandy/cmd/search/tags"
 
 	"github.com/spf13/cobra"
 )
@@ -121,6 +122,7 @@ func InitSearchCommand() *cobra.Command {
 			return completions, cobra.ShellCompDirectiveDefault
 		},
 	)
+  searchCmd.AddCommand(tags.InitTagsCommand())
 
 	return searchCmd
 }
