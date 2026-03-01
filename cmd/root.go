@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bandcandy/bandcandy/cmd/discover"
 	"bandcandy/bandcandy/cmd/play"
 	"bandcandy/bandcandy/cmd/album"
 	"bandcandy/bandcandy/cmd/search"
@@ -300,6 +301,7 @@ var rootCmd = &cobra.Command{
 func init() {
 
 	rootCmd.AddCommand(tags.InitTagsCommand())
+	rootCmd.AddCommand(discover.InitDiscoverCommand())
 	rootCmd.AddCommand(play.InitPlayCommand())
 	rootCmd.AddCommand(search.InitSearchCommand())
 	rootCmd.AddCommand(album.InitAlbumCommand())
