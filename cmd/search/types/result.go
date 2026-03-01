@@ -39,7 +39,7 @@ type Result struct {
 	Subheading string
 	Detail     string
 	Tags       []string
-} // TODO: This will need to be expanded for detail, as artists, albums, and tracks all have different information displayed in the search page for them
+}
 
 /*
 Sets the Result's ItemURL and SearchRank from the result list item

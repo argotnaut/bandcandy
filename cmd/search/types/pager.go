@@ -19,24 +19,41 @@ const (
 	PAGE_LIST_CLASS       = "pagelist"
 )
 
+/*
+Manages the process of making successive web requests to the search page to get pages of results
+*/
 type Pager struct {
+	// The index of the last page requested
 	CurrentPage int
-	pageCount   int
-	Results     []Result
-	Type        ObjectType
-	SearchTerm  string
+	// The number of pages available
+	pageCount int
+	// The slice of results from the last page requested
+	Results []Result
+	// The type of object being searched for (band/album/track)
+	Type ObjectType
+	// The term with which to search
+	SearchTerm string
 }
 
+/*
+Returns a new pager with default values and the given search term
+*/
 func NewPagerFromSearchTerm(term string) Pager {
 	return Pager{
 		SearchTerm: term,
 	}
 }
 
+/*
+Returns the number of response pages available for the search
+*/
 func (p Pager) GetPageCount() int {
 	return p.pageCount
 }
 
+/*
+Makes the web request to the search page and returns the bytes of the response
+*/
 func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Reader, error) {
 	client := req.C()
 	client.ImpersonateChrome()
@@ -46,15 +63,6 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 	request.AddQueryParam("item_type", string(itemType))
 	request.AddQueryParam("page", strconv.Itoa(page))
 
-	request.SetHeader("accept-language", "en-US,en;q=0.8")
-	request.SetHeader("sec-fetch-dest", "document")
-	request.SetHeader("sec-fetch-mode", "navigate")
-	request.SetHeader("sec-fetch-site", "same-origin")
-	request.SetHeader("sec-fetch-user", "?1")
-	request.SetHeader("sec-gpc", "1")
-	request.SetHeader("upgrade-insecure-requests", "1")
-	request.SetHeader("user-agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36")
-	request.SetHeader("Cookie", "BACKENDID3=c2flexocentral-cz8k-4")
 	resp, err := request.Get(SEARCH_PAGE_URL)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %e\n", err)
@@ -66,6 +74,9 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 	return resp.Body, nil
 }
 
+/*
+Parses the HTML of the search page response for results and page numbers
+*/
 func (p *Pager) getResultsFromHTML(doc *html.Node) error {
 	// Get the HTML element that contains the li that represent results
 	resultsSection, err := core.GetElementWithClassFromHTML(doc, RESULTS_CLASS)
@@ -92,6 +103,9 @@ func (p *Pager) getResultsFromHTML(doc *html.Node) error {
 	return nil
 }
 
+/*
+Sets the Pager's page count based on the given HTML
+*/
 func (p *Pager) getPageCountFromHTML(doc *html.Node) error {
 	// Get the HTML element that contains the li that represent results
 	resultsSection, err := core.GetElementWithClassFromHTML(doc, PAGE_LIST_CLASS)
@@ -134,6 +148,10 @@ func trimBadHTML(htmlBytes []byte) []byte {
 	return []byte(output)
 }
 
+/*
+Makes the web request to the search page and sets the
+Pager.Results slice to the results parsed out of the response HTML
+*/
 func (p *Pager) GetCurrentPage() error {
 	// Make web request to search page
 	searchPageResp, err := p.getSearchPage(p.SearchTerm, p.Type, p.CurrentPage)
@@ -165,6 +183,9 @@ func (p *Pager) GetCurrentPage() error {
 	return nil
 }
 
+/*
+Increments the Pager's page count by 1 then calls Pager.GetCurrentPage()
+*/
 func (p *Pager) GetNextPage() error {
 	p.CurrentPage += 1
 	err := p.GetCurrentPage()
