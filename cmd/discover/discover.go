@@ -17,7 +17,7 @@ func InitDiscoverCommand() *cobra.Command {
 	var getAllPages bool
 	discoverCmd := &cobra.Command{
 		Use:     "discover",
-		Short:   "Manage tags",
+		Short:   "Search the discovery page",
 		Aliases: []string{"discovery", "disco", "disc"},
 		Run: func(cmd *cobra.Command, args []string) {
 			var tags []types.Tag
