@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - dev
     types: [closed]
 
 permissions:
@@ -53,6 +54,7 @@ jobs:
           fi
       -
         name: Run GoReleaser
+        run: sudo apt install -y libc6-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config
         uses: goreleaser/goreleaser-action@v6
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
