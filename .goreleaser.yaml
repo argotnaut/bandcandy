@@ -23,7 +23,7 @@ builds:
       - windows
       - darwin
     ignore:
-      - go386: arm64
+      - goarch: arm64
 
 archives:
   - formats: [tar.gz]
