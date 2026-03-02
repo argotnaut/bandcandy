@@ -53,7 +53,7 @@ jobs:
             echo "No changes to root.go necessary"
           fi
       -
-        name: Get version
+        name: Install build dependencies for audio engine
         run: |
           sudo apt install -y libc6-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config
       -
