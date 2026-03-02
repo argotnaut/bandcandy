@@ -23,10 +23,7 @@ builds:
       - windows
       - darwin
     ignore:
-      - goos: windows
-        go386: sse2
-      - goos: darwin
-        go386: arm64
+      - go386: arm64
 
 archives:
   - formats: [tar.gz]
