@@ -22,7 +22,7 @@ builds:
       - linux
       - windows
       - darwin
-  - ignore:
+    ignore:
       - goos: windows
         go386: sse2
 

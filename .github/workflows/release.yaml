@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - dev
-    types: [closed]
+    types: [opened]
 
 permissions:
   contents: write
