@@ -1,5 +1,8 @@
 # Added by goreleaser init:
 dist/
 
+# Added for Docker:
+sysroot/
+
 # local binary
-./bandcandy
+bandcandy
