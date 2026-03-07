@@ -3,6 +3,7 @@ dist/
 
 # Added for Docker:
 sysroot/
+.release-env
 
 # local binary
 bandcandy
