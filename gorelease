@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+PACKAGE_NAME=github.com/argotnaut/bandcandy
+# GOLANG_CROSS_VERSION=v1.25.7
+
+# docker run --rm \
+# 	-e CGO_ENABLED=1 \
+# 	-v /var/run/docker.sock:/var/run/docker.sock \
+# 	-v `pwd`:/go/src/$PACKAGE_NAME \
+# 	-v `pwd`/sysroot:/sysroot \
+# 	-w /go/src/$PACKAGE_NAME \
+# 	ghcr.io/goreleaser/goreleaser-cross:$GOLANG_CROSS_VERSION \
+# 	--clean --snapshot
+
+docker run --rm \
+	-e CGO_ENABLED=1 \
+	-v /var/run/docker.sock:/var/run/docker.sock \
+	-v `pwd`:/go/src/$PACKAGE_NAME \
+	-v `pwd`/sysroot:/sysroot \
+	-w /go/src/$PACKAGE_NAME \
+	"$(docker build -q .)" \
+	--clean --snapshot
