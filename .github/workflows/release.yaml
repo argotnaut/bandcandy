@@ -23,8 +23,6 @@ jobs:
       -
         name: Set up Go
         uses: actions/setup-go@v5
-      - name: docker-login
-        uses: docker/login-action@v2
       -
         name: Semantic version
         uses: paulhatch/semantic-version@v6.0.0
@@ -59,3 +57,5 @@ jobs:
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
       - name: release publish
         run: ./gorelease release
+      - name: debug docker output
+        run: cat ~/.docker/config.json
