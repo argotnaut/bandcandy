@@ -23,6 +23,14 @@ jobs:
       -
         name: Set up Go
         uses: actions/setup-go@v5
+      - name: setup release environment
+        run: |-
+          echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
+          cat <<EOT >> ~/.docker/config.json
+          {
+            "credsStore": "secretservice"
+          }
+          EOT
       -
         name: Semantic version
         uses: paulhatch/semantic-version@v6.0.0
@@ -57,5 +65,3 @@ jobs:
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
       - name: release publish
         run: ./gorelease release
-      - name: debug docker output
-        run: cat ~/.docker/config.json
