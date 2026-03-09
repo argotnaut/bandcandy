@@ -22,7 +22,7 @@ import (
 const APP = "bandcandy"
 
 // This line is updated automatically by ../.github/workflows/release.yaml
-const VERSION = "0.1.17"
+const VERSION = "0.1.18"
 
 func moveBinary(destination string, app string) string {
 	executablePath, err := os.Executable()
