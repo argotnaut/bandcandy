@@ -55,7 +55,14 @@ jobs:
       - name: setup release environment
         run: |-
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
-          echo "{\"credsStore\": \"secretservice\"}" | tee "~/.docker/config.json"
-          echo "{\"credsStore\": \"secretservice\"}" | sudo tee "/root/.docker/config.json"
+          HOME_DOCKER_CONFIG=~/.docker/config.json
+          ROOT_DOCKER_CONFIG=/root/.docker/config.json
+          CREDSTORE_TEXT="{\"credsStore\": \"secretservice\"}"
+          if [ -f HOME_DOCKER_CONFIG ]; then
+            echo $CREDSTORE_TEXT | tee "$HOME_DOCKER_CONFIG"
+          fi
+          if [ -f ROOT_DOCKER_CONFIG ]; then
+            echo $CREDSTORE_TEXT | sudo tee "$ROOT_DOCKER_CONFIG"
+          fi
       - name: release publish
         run: ./gorelease release
