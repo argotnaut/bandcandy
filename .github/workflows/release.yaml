@@ -57,5 +57,3 @@ jobs:
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
       - name: release publish
         run: ./gorelease release
-      - name: debug docker output
-        run: cat ~/.docker/config.json
