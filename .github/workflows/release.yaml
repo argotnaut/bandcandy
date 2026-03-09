@@ -62,6 +62,7 @@ jobs:
             echo $CREDSTORE_TEXT | tee "$HOME_DOCKER_CONFIG"
           fi
           if [ -f ROOT_DOCKER_CONFIG ]; then
+            echo "Setting root credstore to $CREDSTORE_TEXT"
             echo $CREDSTORE_TEXT | sudo tee "$ROOT_DOCKER_CONFIG"
           fi
       - name: release publish
