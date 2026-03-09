@@ -55,15 +55,7 @@ jobs:
       - name: setup release environment
         run: |-
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
-          cat <<EOT >> ~/.docker/config.json
-          {
-            "credsStore": "secretservice"
-          }
-          EOT
-          cat <<EOT >> /root/.docker/config.json
-          {
-            "credsStore": "secretservice"
-          }
-          EOT
+          echo "{\"credsStore\": \"secretservice\"}" | tee "~/.docker/config.json"
+          echo "{\"credsStore\": \"secretservice\"}" | sudo tee "/root/.docker/config.json"
       - name: release publish
         run: ./gorelease release
