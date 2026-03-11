@@ -58,7 +58,8 @@ jobs:
           HOME_DOCKER_CONFIG=~/.docker/config.json
           ROOT_DOCKER_CONFIG=/root/.docker/config.json
           CREDSTORE_TEXT="{\"credsStore\": \"secretservice\"}"
-          apt-get install -y gnome-keyring
+          sudo apt-get -y update
+          sudo apt-get install -y gnome-keyring
           if [ -f $HOME_DOCKER_CONFIG ]; then
             echo $CREDSTORE_TEXT | tee "$HOME_DOCKER_CONFIG"
           fi
