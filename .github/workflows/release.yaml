@@ -57,7 +57,8 @@ jobs:
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
           HOME_DOCKER_CONFIG=~/.docker/config.json
           ROOT_DOCKER_CONFIG=/root/.docker/config.json
-          CREDSTORE_TEXT="{\"credsStore\": \"secretservice\"}"
+          CREDSTORE_TEXT="{\"credsStore\": \"desktop\"}"
+          apt-get install -y gnome-keyring
           if [ -f $HOME_DOCKER_CONFIG ]; then
             echo $CREDSTORE_TEXT | tee "$HOME_DOCKER_CONFIG"
           fi
@@ -66,4 +67,4 @@ jobs:
             echo $CREDSTORE_TEXT | sudo tee "$ROOT_DOCKER_CONFIG"
           fi
       - name: release publish
-        run: ./gorelease release
+        run: dbus-run-session -- ./gorelease release
