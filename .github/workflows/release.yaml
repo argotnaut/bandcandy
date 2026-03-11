@@ -57,8 +57,3 @@ jobs:
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
       - name: release publish
         run: ./gorelease release
-      - name: Logout from Docker Hub
-        if: always()
-        uses: docker/login-action@v3
-        with:
-          logout: true
