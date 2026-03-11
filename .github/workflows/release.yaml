@@ -55,17 +55,10 @@ jobs:
       - name: setup release environment
         run: |-
           echo 'GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}' > .release-env
-          HOME_DOCKER_CONFIG=~/.docker/config.json
-          ROOT_DOCKER_CONFIG=/root/.docker/config.json
-          CREDSTORE_TEXT="{\"credsStore\": \"secretservice\"}"
-          sudo apt-get -y update
-          sudo apt-get install -y gnome-keyring
-          if [ -f $HOME_DOCKER_CONFIG ]; then
-            echo $CREDSTORE_TEXT | tee "$HOME_DOCKER_CONFIG"
-          fi
-          if [ -f $ROOT_DOCKER_CONFIG ]; then
-            echo "Setting root credstore to $CREDSTORE_TEXT"
-            echo $CREDSTORE_TEXT | sudo tee "$ROOT_DOCKER_CONFIG"
-          fi
       - name: release publish
-        run: dbus-run-session -- ./gorelease release
+        run: ./gorelease release
+      - name: Logout from Docker Hub
+        if: always()
+        uses: docker/login-action@v3
+        with:
+          logout: true
