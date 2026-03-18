@@ -24,7 +24,7 @@ Makes the web request to an album page and returns the response
 */
 func getAlbumPage(url string) (io.Reader, error) {
 	client := req.C()
-	client.ImpersonateChrome()
+	client.ImpersonateFirefox()
 	request := client.R()
 	request.SetURL(url)
 
@@ -35,7 +35,6 @@ func getAlbumPage(url string) (io.Reader, error) {
 	if !resp.IsSuccessState() {
 		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
 	}
-
 	return resp.Body, nil
 }
 
@@ -55,11 +54,11 @@ func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err 
 	if err != nil {
 		return output, fmt.Errorf("error parsing search page response HTML structure: %e", err)
 	}
-	scriptElements, err := core.GetElementsWithAttributeFromHTML(root, TRALBUM_INFO_ATTR_NAME)
-	if err != nil || len(scriptElements) < 1 {
+	tralbumElements, err := core.GetElementsWithAttributeFromHTML(root, TRALBUM_INFO_ATTR_NAME)
+	if err != nil || len(tralbumElements) < 1 {
 		return output, fmt.Errorf("error finding an HTML element that has the '%s' attribute: %e", TRALBUM_INFO_ATTR_NAME, err)
 	}
-	escapedDataSearchString, err := core.GetValueFromAttribute(scriptElements[0], TRALBUM_INFO_ATTR_NAME)
+	escapedDataSearchString, err := core.GetValueFromAttribute(tralbumElements[0], TRALBUM_INFO_ATTR_NAME)
 	if err != nil {
 		return output, fmt.Errorf("error finding attribute name %s in HTML: %e", TRALBUM_INFO_ATTR_NAME, err)
 	}
