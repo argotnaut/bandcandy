@@ -187,7 +187,7 @@ func (m SeekBar) View() string {
 	playedPercent := float64(currentTime) / float64(duration)
 	currentTimeString := currentTime.Round(time.Second).String()
 	durationString := time.Duration(max(0, int(duration-currentTime))).Round(time.Second).String()
-	playedSectionLength := int(float64(seekBarWidth) * playedPercent)
+	playedSectionLength := min(seekBarWidth, max(0, int(float64(seekBarWidth)*playedPercent)))
 	spaceBetween := strings.Repeat(
 		" ",
 		seekBarWidth-(len(currentTimeString)+len(durationString)),
