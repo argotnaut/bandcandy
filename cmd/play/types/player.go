@@ -19,7 +19,6 @@ type AudioFileType int
 const (
 	WAV_FILE_TYPE AudioFileType = iota
 	MP3_FILE_TYPE
-	AUDIO_PLAYER_SAMPLE_RATE    = 48000 // 44100
 	AUDIO_PLAYER_INITIAL_VOLUME = 128
 )
 
@@ -55,7 +54,6 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 	}
 
 	// bytesPerSample is the byte size for one sample (8 [bytes] = 2 [channels] * 4 [bytes] (32bit float)).
-	// TODO: This should be defined in audio package.
 	const bytesPerSample = 8
 	var stream audioStream
 
@@ -80,7 +78,7 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 		return nil, err
 	}
 	samplesInStream := float64(stream.Length()) / float64(bytesPerSample)
-	secondsInStream := samplesInStream / AUDIO_PLAYER_SAMPLE_RATE
+	secondsInStream := samplesInStream / float64(audioContext.SampleRate())
 	player := &Player{
 		audioContext:  audioContext,
 		audioPlayer:   audioPlayer,
