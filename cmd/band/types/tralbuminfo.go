@@ -46,7 +46,6 @@ func TralbumInfoFromHTML(root *html.Node) (output TralbumInfo, err error) {
 	if err != nil || len(titleElements) < 1 || titleElements[0] == nil || titleElements[0].FirstChild == nil {
 		return output, fmt.Errorf("error finding art image in tralbum element: %e", err)
 	}
-
 	output.Title = strings.TrimSpace(
 		html.UnescapeString(titleElements[0].FirstChild.Data),
 	)
