@@ -1,9 +1,10 @@
 package cmd
 
 import (
+	"bandcandy/bandcandy/cmd/album"
+	"bandcandy/bandcandy/cmd/band"
 	"bandcandy/bandcandy/cmd/discover"
 	"bandcandy/bandcandy/cmd/play"
-	"bandcandy/bandcandy/cmd/album"
 	"bandcandy/bandcandy/cmd/search"
 	"bandcandy/bandcandy/cmd/tags"
 	"bufio"
@@ -22,7 +23,7 @@ import (
 const APP = "bandcandy"
 
 // This line is updated automatically by ../.github/workflows/release.yaml
-const VERSION = "0.1.27"
+const VERSION = "0.2.0"
 
 func moveBinary(destination string, app string) string {
 	executablePath, err := os.Executable()
@@ -305,6 +306,7 @@ func init() {
 	rootCmd.AddCommand(play.InitPlayCommand())
 	rootCmd.AddCommand(search.InitSearchCommand())
 	rootCmd.AddCommand(album.InitAlbumCommand())
+	rootCmd.AddCommand(band.InitBandCommand())
 
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")

@@ -89,3 +89,23 @@ func GetValueFromAttribute(doc *html.Node, attrName string) (output string, err 
 	}
 	return
 }
+
+func GetElementWithIDFromHTML(doc *html.Node, id string) (output *html.Node, err error) {
+	var parse func(*html.Node)
+	parse = func(node *html.Node) {
+		for _, attr := range node.Attr {
+			if attr.Key == "id" && attr.Val == id {
+				output = node
+			}
+		}
+		// recurse
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			parse(child)
+		}
+	}
+	parse(doc)
+	if output == nil {
+		err = fmt.Errorf("no elements with id '%s' found in HTML", id)
+	}
+	return
+}
