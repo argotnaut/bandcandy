@@ -1,6 +1,7 @@
 package band
 
 import (
+	"bandcandy/bandcandy/cmd/album"
 	bandTypes "bandcandy/bandcandy/cmd/band/types"
 	"bytes"
 	"encoding/json"
@@ -47,6 +48,9 @@ func getBandInfoFromResponse(resp io.Reader) (output bandTypes.BandInfo, err err
 
 	output, err = bandTypes.BandInfoFromHTML(root)
 	if err != nil {
+		if errAsMusicGridNotFoundErr, ok := err.(bandTypes.MusicGridNotFoundError); ok {
+			return output, errAsMusicGridNotFoundErr
+		}
 		return output, fmt.Errorf("error getting band info from html: %e", err)
 	}
 	return
@@ -65,7 +69,14 @@ func InitBandCommand() *cobra.Command {
 			}
 			bandInfo, err := getBandInfoFromResponse(resp)
 			if err != nil {
-				panic(err)
+				if _, ok := err.(bandTypes.MusicGridNotFoundError); ok {
+					// Handles when some artists' Bandcamp pages redirect to one of their albums' pages
+					albumCommand := album.InitAlbumCommand()
+					albumCommand.Run(albumCommand, args)
+					return
+				} else {
+					panic(err)
+				}
 			}
 			output, err := json.MarshalIndent(bandInfo, "", "    ")
 			if err != nil {
