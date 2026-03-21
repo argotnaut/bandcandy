@@ -31,6 +31,8 @@ type BandInfo struct {
 	Tralbums  []TralbumInfo `json:"music"`
 }
 
+type MusicGridNotFoundError error
+
 func (b *BandInfo) getBandBioFromHTML(root *html.Node) (err error) {
 	// Get band title from HTML
 	bandTitleElement, err := core.GetElementWithClassFromHTML(root, BIO_INFO_TITLE_CLASS_VALUE)
@@ -116,7 +118,7 @@ func BandInfoFromHTML(root *html.Node) (output BandInfo, err error) {
 	// Get band music
 	musicGridElement, err := core.GetElementWithIDFromHTML(root, MUSIC_GRID_ID)
 	if err != nil {
-		return output, fmt.Errorf("error finding music grid by id '%s': %e", MUSIC_GRID_ID, err)
+		return output, MusicGridNotFoundError(fmt.Errorf("error finding music grid by id '%s': %e", MUSIC_GRID_ID, err))
 	}
 	tralbumElements, err := core.GetElementsWithTagFromHTML(musicGridElement, TRALBUM_ELEMENT_TAG)
 	if err != nil || len(tralbumElements) < 1 {

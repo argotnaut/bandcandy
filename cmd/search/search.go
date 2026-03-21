@@ -1,13 +1,13 @@
 package search
 
 import (
+	"bandcandy/bandcandy/cmd/search/tags"
 	"bandcandy/bandcandy/cmd/search/types"
 	"encoding/json"
 	"fmt"
 	"log"
 	"slices"
 	"strings"
-	"bandcandy/bandcandy/cmd/search/tags"
 
 	"github.com/spf13/cobra"
 )
@@ -82,27 +82,24 @@ func InitSearchCommand() *cobra.Command {
 			if getAllPages {
 				pageCount = pager.GetPageCount()
 			}
-			for i := 2; i <= pageCount; i++ {
-				fmt.Printf("Requesting page %d\r", i)
-				err = pager.GetNextPage()
-				if err != nil {
-					log.Fatalf("error getting next page: %e", err)
-				}
-				results = append(results, pager.Results...)
+			pagerResults, err := pager.GetPagesWithProgress(2, pageCount)
+			if err != nil {
+				panic(fmt.Errorf("error getting results pages: %e", err))
 			}
+			results = append(results, pagerResults...)
 
 			outputObject := struct {
 				PageCount int
 				Results   []types.Result
 			}{
 				PageCount: pager.GetPageCount(),
-				Results:   pager.Results,
+				Results:   results,
 			}
 			output, err := json.MarshalIndent(outputObject, "", "    ")
 			if err != nil {
 				panic(err)
 			}
-			fmt.Printf("\r\n\033[1A\033[K%s\n", string(output))
+			fmt.Printf("%s\n", string(output))
 		},
 	}
 
@@ -122,7 +119,7 @@ func InitSearchCommand() *cobra.Command {
 			return completions, cobra.ShellCompDirectiveDefault
 		},
 	)
-  searchCmd.AddCommand(tags.InitTagsCommand())
+	searchCmd.AddCommand(tags.InitTagsCommand())
 
 	return searchCmd
 }
