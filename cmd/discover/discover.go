@@ -32,7 +32,7 @@ func InitDiscoverCommand() *cobra.Command {
 			addNextPageToResults := func() {
 				err = pager.GetNextPage()
 				if err != nil {
-					log.Fatalf("error getting next page: %e", err)
+					panic(fmt.Errorf("error getting next page: %e", err))
 				}
 				results = append(results, pager.Results...)
 			}
@@ -44,20 +44,17 @@ func InitDiscoverCommand() *cobra.Command {
 					),
 				)
 			}
-			for i := 2; i <= pageCount; i++ {
-				fmt.Printf("Requesting page %d\r", i)
-				err = pager.GetNextPage()
-				if err != nil {
-					log.Fatalf("error getting next page: %e", err)
-				}
-				results = append(results, pager.Results...)
+			pagerResults, err := pager.GetPagesWithProgress(2, pageCount)
+			if err != nil {
+				panic(fmt.Errorf("error getting results pages: %e", err))
 			}
+			results = append(results, pagerResults...)
 
 			output, err := json.MarshalIndent(results, "", "    ")
 			if err != nil {
 				log.Fatalln(err)
 			}
-			fmt.Printf("\r\n\033[1A\033[K%s\n", string(output))
+			fmt.Printf("%s\n", string(output))
 
 		},
 	}
