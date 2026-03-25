@@ -2,6 +2,7 @@ package types
 
 import (
 	"bytes"
+	"fmt"
 	_ "image/png"
 	"io"
 	"log"
@@ -71,7 +72,7 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 			return nil, err
 		}
 	default:
-		panic("not reached")
+		panic(fmt.Errorf("file type was neither MP3 nor Wav"))
 	}
 	audioPlayer, err := audioContext.NewPlayerF32(stream)
 	if err != nil {

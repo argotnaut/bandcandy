@@ -7,6 +7,7 @@ import (
 	"bandcandy/bandcandy/cmd/play"
 	"bandcandy/bandcandy/cmd/search"
 	"bandcandy/bandcandy/cmd/tags"
+	"bandcandy/bandcandy/core"
 	"bufio"
 	"bytes"
 	"fmt"
@@ -19,8 +20,6 @@ import (
 
 	"github.com/spf13/cobra"
 )
-
-const APP = "bandcandy"
 
 // This line is updated automatically by ../.github/workflows/release.yaml
 const VERSION = "0.2.3"
@@ -69,8 +68,8 @@ func stringExistsInFile(path string, str string) (bool, error) {
 }
 
 func installWindowsBinary(rootCmd cobra.Command) {
-	const EXE_NAME = APP + ".exe"
-	const APP_DIR = "." + APP
+	const EXE_NAME = core.APP + ".exe"
+	const APP_DIR = "." + core.APP
 	home, err := os.UserHomeDir()
 	if err != nil {
 		log.Fatalf("Error getting home directory: %v\n", err)
@@ -92,7 +91,7 @@ func installWindowsBinary(rootCmd cobra.Command) {
 	completionsCodeBuffer := bytes.NewBufferString("")
 	rootCmd.GenPowerShellCompletionWithDesc(completionsCodeBuffer)
 	// Write completions to app-specific completions script
-	completionsFilePath := filepath.Join(home, APP_DIR, APP+"Completions.ps1")
+	completionsFilePath := filepath.Join(home, APP_DIR, core.APP+"Completions.ps1")
 	completionsFile, err := os.OpenFile(
 		completionsFilePath,
 		os.O_APPEND|os.O_CREATE|os.O_WRONLY,
@@ -177,8 +176,8 @@ func uninstallWindowsBinary() {
 	uninstallCmd := exec.Command(
 		"powershell",
 		"-command",
-		`get-content $PSHOME\Profile.ps1 | % {$_.Replace(". $env:USERPROFILE\.`+APP+`\`+APP+`Completions.ps1","")} | Out-File $PSHOME\Profile.ps1; # remove completions
-		rm -Recurse -Force $env:USERPROFILE\.`+APP+`; # remove app directory`,
+		`get-content $PSHOME\Profile.ps1 | % {$_.Replace(". $env:USERPROFILE\.`+core.APP+`\`+core.APP+`Completions.ps1","")} | Out-File $PSHOME\Profile.ps1; # remove completions
+		rm -Recurse -Force $env:USERPROFILE\.`+core.APP+`; # remove app directory`,
 	)
 	_, err := uninstallCmd.Output()
 	if _, ok := err.(*exec.ExitError); err != nil && !ok {
@@ -189,15 +188,15 @@ func uninstallWindowsBinary() {
 const COMPLETIONS_DIR = "/usr/share/bash-completion/completions/"
 const LINK_DIRECTORY = "/usr/local/bin/"
 const SHELL = "bash"
-const SYMLINK = LINK_DIRECTORY + APP
+const SYMLINK = LINK_DIRECTORY + core.APP
 
 func installLinuxBinary(rootCmd cobra.Command) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		log.Fatalf("Error getting home directory: %v\n", err)
 	}
-	appDir := filepath.Join(home, "bin", APP)
-	configDir := filepath.Join(home, "."+APP)
+	appDir := filepath.Join(home, "bin", core.APP)
+	configDir := filepath.Join(home, "."+core.APP)
 
 	err = os.MkdirAll(appDir, os.ModePerm)
 	if err != nil {
@@ -215,7 +214,7 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	}
 
 	if len(zsh) == 0 {
-		const BASH_COMPLETIONS_FILE = COMPLETIONS_DIR + APP
+		const BASH_COMPLETIONS_FILE = COMPLETIONS_DIR + core.APP
 		// Generate completions
 		completionsCodeBuffer := bytes.NewBufferString("")
 		rootCmd.GenBashCompletionV2(completionsCodeBuffer, true)
@@ -252,7 +251,7 @@ func installLinuxBinary(rootCmd cobra.Command) {
 	}
 
 	// Move the binary file to the correct directory
-	newPath := moveBinary(appDir, APP)
+	newPath := moveBinary(appDir, core.APP)
 	// Make a symlink to the binary file in a PATH directory
 	err = os.MkdirAll(LINK_DIRECTORY, 0755)
 	if err != nil {
@@ -276,9 +275,9 @@ func uninstallLinuxBinary() {
 	if err != nil {
 		log.Fatalf("Error getting home directory: %v\n", err)
 	}
-	appDir := filepath.Join(home, "bin", APP)
-	configDir := filepath.Join(home, "."+APP)
-	completionsDir := COMPLETIONS_DIR + APP
+	appDir := filepath.Join(home, "bin", core.APP)
+	configDir := filepath.Join(home, "."+core.APP)
+	completionsDir := COMPLETIONS_DIR + core.APP
 
 	filesToDelete := []string{appDir, configDir, completionsDir, SYMLINK}
 	for _, file := range filesToDelete {
@@ -296,7 +295,7 @@ func uninstallLinuxBinary() {
 }
 
 var rootCmd = &cobra.Command{
-	Use: APP,
+	Use: core.APP,
 }
 
 func init() {
@@ -304,6 +303,8 @@ func init() {
 	rootCmd.AddCommand(tags.InitTagsCommand())
 	rootCmd.AddCommand(discover.InitDiscoverCommand())
 	rootCmd.AddCommand(play.InitPlayCommand())
+	rootCmd.AddCommand(play.InitStartPlayerCommand())
+	rootCmd.AddCommand(play.InitTogglePlayStateCommand())
 	rootCmd.AddCommand(search.InitSearchCommand())
 	rootCmd.AddCommand(album.InitAlbumCommand())
 	rootCmd.AddCommand(band.InitBandCommand())
