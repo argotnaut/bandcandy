@@ -58,6 +58,10 @@ func NewPlayerComponent(player *Player) (output PlayerComponent) {
 	return
 }
 
+/*
+Initializes a PlayerComponent who's seekbar functions make
+RPC calls with the given client connection
+*/
 func NewRPCPlayerComponent(client *rpc.Client) (output PlayerComponent, err error) {
 	getCurrentPosition := func() time.Duration {
 		var reply GetCurrentReply

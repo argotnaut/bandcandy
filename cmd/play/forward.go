@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	DEFAULT_FORWARD_INTERVAL_SEC = 30
+	DEFAULT_FORWARD_INTERVAL_SEC = 30 // The number of seconds by which to change the audio player position
 )
 
 func InitForwardCommand() *cobra.Command {

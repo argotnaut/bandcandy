@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	DEFAULT_BACKWARD_INTERVAL_SEC = 15
+	DEFAULT_BACKWARD_INTERVAL_SEC = 15 // The default number of seconds by which to change the audio player position
 )
 
 func InitBackwardCommand() *cobra.Command {

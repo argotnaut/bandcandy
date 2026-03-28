@@ -117,10 +117,13 @@ func NewPlayer(audioContext *audio.Context, audioFileType AudioFileType, file []
 }
 
 type SetAudioArgs struct {
-	AudioFileType AudioFileType
-	File          []byte
+	AudioFileType AudioFileType // The audio file's type (WAV_FILE_TYPE or MP3_FILE_TYPE)
+	File          []byte        // The bytes in the audio file
 }
 
+/*
+(RPC call) Sets the audio player's current audio file
+*/
 func (player *Player) SetAudio(args *SetAudioArgs, reply *core.Empty) error {
 	if args == nil {
 		return fmt.Errorf("error setting player audio: argument was nil")
@@ -204,6 +207,9 @@ func (p Player) GetCurrent() time.Duration {
 
 type GetCurrentReply time.Duration
 
+/*
+(RPC call) Returns the current position of the audio player in the audio file
+*/
 func (player *Player) GetCurrentTime(input *core.Empty, reply *GetCurrentReply) (err error) {
 	currentTime := player.GetCurrent()
 	*reply = GetCurrentReply(currentTime)
@@ -219,6 +225,9 @@ func (p Player) GetTotal() time.Duration {
 
 type GetTotalReply time.Duration
 
+/*
+(RPC call) Returns the current position of the audio player in the audio file
+*/
 func (player *Player) GetTotalTime(args *core.Empty, reply *GetTotalReply) (err error) {
 	totalTime := player.GetTotal()
 	*reply = GetTotalReply(totalTime)
@@ -233,6 +242,9 @@ func (player *Player) playPause() {
 	}
 }
 
+/*
+(RPC call) Toggles the play state of the audio player
+*/
 func (player *Player) PlayPause(args *core.Empty, reply *core.Empty) error {
 	player.playPause()
 	return nil
@@ -248,6 +260,9 @@ type SeekArgs struct {
 	SeekToTime time.Duration
 }
 
+/*
+(RPC call) Seeks the audio player to the time given by SeekArgs
+*/
 func (player *Player) Seek(args *SeekArgs, reply *core.Empty) (err error) {
 	if args == nil {
 		return fmt.Errorf("error seeking through RPC: args were nil")
@@ -260,6 +275,9 @@ func (player *Player) rewind() {
 	player.audioPlayer.SetPosition(0)
 }
 
+/*
+(RPC call) Seeks the audio player to the beginning
+*/
 func (player *Player) Rewind(args *core.Empty, reply *core.Empty) (err error) {
 	if args == nil {
 		return fmt.Errorf("error rewinding through RPC: args were nil")
@@ -273,6 +291,9 @@ func (player *Player) stop() {
 	player.audioPlayer.Pause()
 }
 
+/*
+(RPC call) Seeks the audio player to the end
+*/
 func (player *Player) Stop(args *core.Empty, reply *core.Empty) (err error) {
 	if args == nil {
 		return fmt.Errorf("error stopping through RPC: args were nil")
@@ -306,6 +327,9 @@ func (p *Player) Update() error {
 	return nil
 }
 
+/*
+(RPC call) Calls the audio player's Update function
+*/
 func (player *Player) UpdatePlayer(args *core.Empty, reply *core.Empty) (err error) {
 	if args == nil {
 		return fmt.Errorf("error updating through RPC: args were nil")
@@ -313,6 +337,9 @@ func (player *Player) UpdatePlayer(args *core.Empty, reply *core.Empty) (err err
 	return player.Update()
 }
 
+/*
+Starts the RPC server if it isn't already running, then returns a client connection to it
+*/
 func GetPlayerConnection() (*rpc.Client, error) {
 	dial := func() (*rpc.Client, error) {
 		return rpc.Dial("tcp", fmt.Sprintf("%s:%d", PLAYER_SERVER_HOST, PLAYER_SERVER_PORT))
