@@ -1,13 +1,11 @@
 package play
 
 import (
-	"bandcandy/bandcandy/cmd/play/types"
+	"bandcandy/bandcandy/core"
 	"fmt"
 	"io"
-	"log"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/hajimehoshi/ebiten/v2/audio"
 	"github.com/imroc/req/v3"
 	"github.com/spf13/cobra"
 )
@@ -44,11 +42,20 @@ func InitPlayCommand() *cobra.Command {
 			if err != nil {
 				panic(fmt.Errorf("error reading bytes from response: %e", err))
 			}
-			player, err := types.NewPlayer(audio.NewContext(44100), types.MP3_FILE_TYPE, respBytes)
-			if err != nil {
-				log.Fatalf("Error creating the audio player: %+v", err)
+			client, err := GetPlayerConnection()
+			setAudioArgs := SetAudioArgs{
+				AudioFileType: MP3_FILE_TYPE,
+				File:          respBytes,
 			}
-			model := types.NewPlayerComponent(*player)
+			err = client.Call("Player.SetAudio", &setAudioArgs, &core.Empty{})
+			if err != nil {
+				fmt.Println("error calling Player.SetAudio:", err)
+				panic(err)
+			}
+			model, err := NewRPCPlayerComponent(client)
+			if err != nil {
+				panic(err)
+			}
 			tea.NewProgram(model, tea.WithAltScreen()).Run()
 		},
 	}
