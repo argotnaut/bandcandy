@@ -25,7 +25,7 @@ const (
 	WAV_FILE_TYPE AudioFileType = iota
 	MP3_FILE_TYPE
 	AUDIO_PLAYER_INITIAL_VOLUME = 128
-	PLAYER_SERVER_PORT          = 4509
+	PLAYER_SERVER_PORT          = 7171
 	PLAYER_SERVER_HOST          = "localhost"
 	CONNECTION_RETRIES          = 3
 )
