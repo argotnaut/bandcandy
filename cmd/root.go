@@ -302,9 +302,7 @@ func init() {
 
 	rootCmd.AddCommand(tags.InitTagsCommand())
 	rootCmd.AddCommand(discover.InitDiscoverCommand())
-	rootCmd.AddCommand(play.InitPlayCommand())
-	rootCmd.AddCommand(play.InitStartPlayerCommand())
-	rootCmd.AddCommand(play.InitTogglePlayStateCommand())
+	rootCmd.AddCommand(play.InitPlayerCommand())
 	rootCmd.AddCommand(search.InitSearchCommand())
 	rootCmd.AddCommand(album.InitAlbumCommand())
 	rootCmd.AddCommand(band.InitBandCommand())

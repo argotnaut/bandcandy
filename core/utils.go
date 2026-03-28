@@ -9,6 +9,8 @@ import (
 
 const APP = "bandcandy"
 
+type Empty struct{}
+
 func GetElementWithClassFromHTML(doc *html.Node, class string) (output *html.Node, err error) {
 	var parse func(*html.Node)
 	parse = func(node *html.Node) {

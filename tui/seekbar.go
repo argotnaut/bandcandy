@@ -99,12 +99,12 @@ func (s SeekBar) NewDefaultKeyMap() KeyMap {
 			key.WithHelp("space", "play/pause"),
 		),
 		Forward: key.NewBinding(
-			key.WithKeys("alt+f"),
-			key.WithHelp("alt+f", fmt.Sprintf("forward %s", s.ForwardInterval.String())),
+			key.WithKeys("alt+f", "l"),
+			key.WithHelp("alt+f/l", fmt.Sprintf("forward %s", s.ForwardInterval.String())),
 		),
 		Backward: key.NewBinding(
-			key.WithKeys("alt+b"),
-			key.WithHelp("alt+b", fmt.Sprintf("backward %s", s.BackwardInterval.String())),
+			key.WithKeys("alt+b", "h"),
+			key.WithHelp("alt+b/h", fmt.Sprintf("backward %s", s.BackwardInterval.String())),
 		),
 		Rewind: key.NewBinding(
 			key.WithKeys("ctrl+a"),

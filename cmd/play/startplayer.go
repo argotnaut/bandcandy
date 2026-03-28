@@ -1,46 +1,54 @@
 package play
 
 import (
+	"bandcandy/bandcandy/core"
 	"fmt"
 	"net"
 	"net/rpc"
-	"os"
 
 	"github.com/spf13/cobra"
 )
 
-const (
-	PLAYER_SERVER_PORT = 4509
-	PLAYER_SERVER_HOST = "localhost"
-)
-
-type MockPlayer struct {
-	playing  bool
-	songName string
+type AudioPlayerServer struct {
+	Listener net.Listener
+	Server   *rpc.Server
 }
 
-type PlayPauseReply bool
-type SetSongNameReply string
-type GetSongNameReply string
+func NewAudioPlayerServer(listener net.Listener) *AudioPlayerServer {
+	output := AudioPlayerServer{
+		Listener: listener,
+		Server:   rpc.NewServer(),
+	}
+	return &output
+}
 
-func (p *MockPlayer) PlayPause(reply *PlayPauseReply) error {
-	p.playing = !p.playing
-	*reply = PlayPauseReply(p.playing)
-	fmt.Fprintf(os.Stderr, "Play state is now %t\n", p.playing)
+func (aps *AudioPlayerServer) Quit(args *core.Empty, output *core.Empty) error {
+	aps.Listener.Close()
 	return nil
 }
 
-func (p *MockPlayer) SetSongName(newName string, reply *SetSongNameReply) error {
-	p.songName = newName
-	*reply = SetSongNameReply(p.songName)
-	fmt.Fprintf(os.Stderr, "Song name is now %s\n", p.songName)
-	return nil
+func (aps *AudioPlayerServer) Accept() error {
+	for {
+		conn, err := aps.Listener.Accept()
+		if err != nil {
+			return fmt.Errorf("error accepting on AudioPlayerServer's listener: %s", err.Error())
+		}
+		go aps.Server.ServeConn(conn)
+	}
 }
 
-func (p *MockPlayer) GetSongName(reply *GetSongNameReply) error {
-	*reply = GetSongNameReply(p.songName)
-	fmt.Fprintf(os.Stderr, "Song name is %s\n", p.songName)
-	return nil
+func ListenForRPCWithPlayer(player *Player) {
+	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", PLAYER_SERVER_PORT))
+	if err != nil {
+		fmt.Println("Error listening:", err)
+		return
+	}
+	defer listener.Close()
+	fmt.Printf("Server is listening on port %d...\n", PLAYER_SERVER_PORT)
+	audioPlayerServer := NewAudioPlayerServer(listener)
+	audioPlayerServer.Server.Register(audioPlayerServer)
+	audioPlayerServer.Server.Register(player)
+	audioPlayerServer.Accept()
 }
 
 func InitStartPlayerCommand() *cobra.Command {
@@ -48,21 +56,8 @@ func InitStartPlayerCommand() *cobra.Command {
 		Use:   "start-player",
 		Short: "Start the audio player server process",
 		Run: func(cmd *cobra.Command, args []string) {
-			player := MockPlayer{
-				playing:  false,
-				songName: "blank",
-			}
-			rpc.Register(&player) // Register the Calculator service
-
-			listener, err := net.Listen("tcp", fmt.Sprintf(":%d", PLAYER_SERVER_PORT)) // Listen on port 4509
-			if err != nil {
-				fmt.Println("Error listening:", err)
-				return
-			}
-			defer listener.Close()
-
-			fmt.Printf("Server is listening on port %d with...", PLAYER_SERVER_PORT)
-			rpc.Accept(listener) // Accept incoming RPC connections
+			player := Player{}
+			ListenForRPCWithPlayer(&player)
 		},
 	}
 
