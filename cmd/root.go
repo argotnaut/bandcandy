@@ -22,7 +22,7 @@ import (
 )
 
 // This line is updated automatically by ../.github/workflows/release.yaml
-const VERSION = "0.2.3"
+const VERSION = "1.0.0"
 
 func moveBinary(destination string, app string) string {
 	executablePath, err := os.Executable()
