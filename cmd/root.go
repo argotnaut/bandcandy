@@ -8,6 +8,7 @@ import (
 	"bandcandy/bandcandy/cmd/search"
 	"bandcandy/bandcandy/cmd/tags"
 	"bandcandy/bandcandy/core"
+	"bandcandy/bandcandy/core/types"
 	"bufio"
 	"bytes"
 	"fmt"
@@ -299,13 +300,36 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
-
-	rootCmd.AddCommand(tags.InitTagsCommand())
-	rootCmd.AddCommand(discover.InitDiscoverCommand())
-	rootCmd.AddCommand(play.InitPlayerCommand())
-	rootCmd.AddCommand(search.InitSearchCommand())
-	rootCmd.AddCommand(album.InitAlbumCommand())
-	rootCmd.AddCommand(band.InitBandCommand())
+	taggedCommands := types.TaggedCommands{
+		{Command: tags.InitTagsCommand()},
+		{
+			Command: discover.InitDiscoverCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{Command: play.InitPlayerCommand()},
+		{
+			Command: search.InitSearchCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{
+			Command: album.InitAlbumCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{
+			Command: band.InitBandCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+	}
+	taggedCommands.ApplyCommonFlags()
+	taggedCommands.AddCommands(rootCmd)
 
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")
