@@ -45,14 +45,21 @@ require (
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	golang.org/x/crypto v0.48.0 // indirect
+	golang.org/x/image v0.31.0 // indirect
 	golang.org/x/sync v0.19.0 // indirect
 )
 
 require (
 	charm.land/bubbletea/v2 v2.0.2 // indirect
 	github.com/charmbracelet/bubbletea v1.3.10
+	github.com/creack/pty v1.1.24
+	github.com/disintegration/imaging v1.6.2
+	github.com/gabriel-vasile/mimetype v1.4.13
 	github.com/hajimehoshi/ebiten/v2 v2.9.8
 	github.com/imroc/req/v3 v3.57.0
+	github.com/kevm/bubbleo v0.1.5
+	github.com/mat/besticon v3.12.0+incompatible
+	github.com/nsf/termbox-go v1.1.1
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.9 // indirect
 	golang.org/x/net v0.50.0

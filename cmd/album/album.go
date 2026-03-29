@@ -17,6 +17,7 @@ import (
 
 const (
 	TRALBUM_INFO_ATTR_NAME = "data-tralbum" // The name of the HTML tag attribute that holds the track/album info
+	TRALBUM_ART_ID         = "tralbumArt"   // The ID of the div containing the album art image
 )
 
 /*
@@ -36,6 +37,23 @@ func getAlbumPage(url string) (io.Reader, error) {
 		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
 	}
 	return resp.Body, nil
+}
+
+func getAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
+	artDiv, err := core.GetElementWithIDFromHTML(root, TRALBUM_ART_ID)
+	if err != nil {
+		return output, fmt.Errorf("error finding the album art div: %e", err)
+	}
+	images, err := core.GetElementsWithTagFromHTML(artDiv, "img")
+	if err != nil || len(images) < 1 {
+		return output, fmt.Errorf("error finding img tag in album art div: %e", err)
+	}
+	imageElement := images[0]
+	albumArtURL, err := core.GetValueFromAttribute(imageElement, "src")
+	if err != nil {
+		return output, fmt.Errorf("error getting image source from album art img element: %e", err)
+	}
+	return albumArtURL, nil
 }
 
 /*
@@ -68,6 +86,10 @@ func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err 
 		return output, fmt.Errorf("error unmarshalling tralbum info string into struct: %e", err)
 	}
 
+	output.ArtURL, err = getAlbumArtURLFromHTML(root)
+	if err != nil {
+		return output, fmt.Errorf("error getting album art from tralbum page: %e", err)
+	}
 	return output, nil
 }
 
@@ -89,8 +111,9 @@ func InitAlbumCommand() *cobra.Command {
 				Name: tralbumInfo.Artist,
 			}
 			album := coreTypes.Album{
-				Title: tralbumInfo.Current.Title,
-				Band:  &band,
+				Title:  tralbumInfo.Current.Title,
+				Band:   &band,
+				ArtURL: tralbumInfo.ArtURL,
 			}
 			for _, trackinfo := range tralbumInfo.Trackinfo {
 				trackFileURL, err := trackinfo.GetFileLink()
