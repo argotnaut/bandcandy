@@ -1,6 +1,10 @@
 package types
 
-import "fmt"
+import (
+	"encoding/json"
+	"fmt"
+	"time"
+)
 
 const (
 	MP3_FILE_LINK_FIELD_NAME = "mp3-128"
@@ -9,7 +13,7 @@ const (
 /*
 A track's information as provided by a track or album page
 */
-type TrackInfo struct {
+type commonTrackInfo struct {
 	Id                int               `json:"id"`
 	TrackId           int               `json:"track_id"`
 	File              map[string]string `json:"file"`
@@ -25,9 +29,42 @@ type TrackInfo struct {
 	Streaming         int               `json:"streaming"`
 	IsDownloadable    bool              `json:"is_downloadable"`
 	FreeAlbumDownload bool              `json:"free_album_download"`
-	Duration          float64           `json:"duration"`
 	SizeofLyrics      int               `json:"sizeof_lyrics"`
 	IsDraft           bool              `json:"is_draft"`
+}
+
+type rawTrackInfo struct {
+	commonTrackInfo
+	DurationInSeconds float64 `json:"duration"`
+}
+
+type TrackInfo struct {
+	commonTrackInfo
+	Duration time.Duration `json:"duration"`
+}
+
+func (receiver *TrackInfo) UnmarshalJSON(data []byte) error {
+	var rawTrack rawTrackInfo
+	err := json.Unmarshal(data, &rawTrack)
+	if err != nil {
+		return fmt.Errorf("error unmarshalling track info: %e", err)
+	}
+	*receiver = TrackInfo{
+		commonTrackInfo: rawTrack.commonTrackInfo,
+		Duration:        time.Duration(int64(rawTrack.DurationInSeconds * float64(time.Second))),
+	}
+	return nil
+}
+
+func (receiver *TrackInfo) MarshalJSON() ([]byte, error) {
+	output := struct {
+		commonTrackInfo
+		Duration string `json:"duration"`
+	}{
+		commonTrackInfo: receiver.commonTrackInfo,
+		Duration:        receiver.Duration.String(),
+	}
+	return json.Marshal(output)
 }
 
 /*

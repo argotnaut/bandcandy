@@ -2,81 +2,44 @@ package image
 
 import (
 	"log"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
-type Dimensions struct {
-	width  int
-	height int
-}
+const (
+	DEFAULT_IMAGE_HEIGHT = 24
+	DEFAULT_IMAGE_WIDTH  = 80
+)
 
 type ImageViewModel struct {
 	imageURL          string
-	scaleDivisor      *int
 	imageBytes        []byte
 	stringifiedImage  string
-	currentDimensions Dimensions
+	currentDimensions tea.WindowSizeMsg
 }
 
-func GetImageViewModel(imageURL string, scaleDivisor *int) ImageViewModel {
+func GetImageViewModel(imageURL string) ImageViewModel {
 	model := ImageViewModel{
-		imageURL:     imageURL,
-		scaleDivisor: scaleDivisor,
+		imageURL: imageURL,
+		currentDimensions: tea.WindowSizeMsg{
+			Width:  DEFAULT_IMAGE_WIDTH,
+			Height: DEFAULT_IMAGE_HEIGHT,
+		},
 	}
 	var err error
 	model.imageBytes, err = GetImageBytesFromURL(model.imageURL)
 	if err != nil {
 		log.Fatalf("error getting the image bytes from the URL: %s - %v", model.imageURL, err)
 	}
-	model.stringifiedImage = GetScaledImage(model.imageBytes, model.scaleDivisor)
-	model.currentDimensions = model.GetRenderedDimensions(nil)
+	model.RerenderImage(model.currentDimensions)
 	return model
 }
 
-func (m ImageViewModel) GetRenderedDimensions(divisor *int) Dimensions {
-	fullImage := GetScaledImage(m.imageBytes, divisor) // if divisor is nil, the image will default to full scale
-	imageLines := strings.Split(fullImage, "\n")
-	// DEBUG:
-	// for i := range len(imageLines) {
-	// 	imageLines[i] = core.StripANSI(imageLines[i])
-	// }
-	if len(imageLines) < 1 {
-		return Dimensions{
-			width:  0,
-			height: 0,
-		}
-	} else {
-		return Dimensions{
-			width:  lipgloss.Width(imageLines[0]),
-			height: len(imageLines),
-		}
-	}
-}
-
-func (m *ImageViewModel) RerenderImage() {
-	fullDimensions := m.GetRenderedDimensions(nil)
-	// Check if the desired or actual width/height is 0
-	targetDimensionIsZero := m.currentDimensions.height < 1 || m.currentDimensions.width < 1
-	fullDimensionIsZero := fullDimensions.height < 1 || fullDimensions.width < 1
-	if targetDimensionIsZero || fullDimensionIsZero {
-		m.stringifiedImage = ""
-		return
-	}
-
-	widthHasChanged := m.currentDimensions.width < fullDimensions.width
-	heightHasChanged := m.currentDimensions.height < fullDimensions.height
+func (m *ImageViewModel) RerenderImage(newDimensions tea.WindowSizeMsg) {
+	widthHasChanged := m.currentDimensions.Width != newDimensions.Width
+	heightHasChanged := m.currentDimensions.Height != newDimensions.Height
 	if widthHasChanged || heightHasChanged {
-		smallestRatio := min(
-			// NOTE: The order of divisor and dividend here is important because
-			// GetImage() uses a scale divisor instead of a scale factor
-			fullDimensions.width/m.currentDimensions.width,
-			fullDimensions.height/m.currentDimensions.height,
-		)
-		// fmt.Printf("fullheight: %d\nfullwidth: %d\ncurrentheight: %d\ncurrentwidth: %d", fullDimensions.height, fullDimensions.width, m.currentDimensions.height, m.currentDimensions.width)
-		m.stringifiedImage = GetScaledImage(m.imageBytes, &smallestRatio)
+		m.stringifiedImage = GetScaledImage(m.imageBytes, &newDimensions)
 	}
 }
 
@@ -87,11 +50,8 @@ func (m ImageViewModel) Init() tea.Cmd {
 func (m ImageViewModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		m.currentDimensions = Dimensions{
-			width:  min(m.currentDimensions.width, msg.Width),
-			height: min(m.currentDimensions.height, msg.Height),
-		}
-		m.RerenderImage()
+		m.RerenderImage(msg)
+		m.currentDimensions = msg
 
 	}
 	return m, nil

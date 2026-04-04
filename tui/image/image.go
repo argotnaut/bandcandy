@@ -1,7 +1,6 @@
 package image
 
 import (
-	"bandcandy/bandcandy/core"
 	"bytes"
 	"fmt"
 	"image"
@@ -13,10 +12,10 @@ import (
 	"os"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/disintegration/imaging"
 	"github.com/gabriel-vasile/mimetype"
 	"github.com/mat/besticon/ico"
-	"github.com/mattn/go-isatty"
 )
 
 const RESIZE_OFFSET_Y = 8
@@ -130,26 +129,11 @@ func decode(buf []byte) []image.Image {
 	return frames
 }
 
-func scale(frames []image.Image, scaleDivisor int) []image.Image {
+func scale(frames []image.Image, targetSize tea.WindowSizeMsg) []image.Image {
 	type data struct {
 		i  int
 		im image.Image
 	}
-
-	var err error
-
-	cols := DEFAULT_TERM_COLS
-	rows := DEFAULT_TERM_ROWS
-
-	if isatty.IsTerminal(os.Stdout.Fd()) {
-		rows, cols, err = core.GetTerminalSize()
-		if err != nil {
-			log.Panicf("failed to get the terminal size: %v", err)
-		}
-	}
-
-	w := cols * RESIZE_FACTOR_X
-	h := (rows - RESIZE_OFFSET_Y) * RESIZE_FACTOR_Y
 
 	l := len(frames)
 	r := make([]image.Image, l)
@@ -157,7 +141,7 @@ func scale(frames []image.Image, scaleDivisor int) []image.Image {
 
 	for i, f := range frames {
 		go func(i int, f image.Image) {
-			c <- &data{i, imaging.Fit(f, w/scaleDivisor, h/scaleDivisor, InterpolationType)}
+			c <- &data{i, imaging.Fit(f, targetSize.Width, targetSize.Height, InterpolationType)}
 		}(i, f)
 	}
 
@@ -223,11 +207,38 @@ func escape(frames []image.Image) [][]string {
 	return escaped
 }
 
-func GetScaledImage(image []byte, scaleDivisor *int) string {
-	output := escape(scale(decode(image), max(core.NilOr[int](scaleDivisor, 1), 1)))
+func rescaleImageToBounds(imageDimensions tea.WindowSizeMsg, bounds tea.WindowSizeMsg) (output tea.WindowSizeMsg) {
+	resizeRatio := min(
+		float64(bounds.Width)/float64(imageDimensions.Width),
+		float64(bounds.Height)/float64(imageDimensions.Height),
+	)
+	output.Width = int(float64(imageDimensions.Height) * resizeRatio)
+	output.Height = int(float64(imageDimensions.Width) * resizeRatio)
+	return output
+}
+
+func GetScaledImage(image []byte, size *tea.WindowSizeMsg) string {
+	const ERROR_OUTPUT = "[-]"
 	if len(image) < 1 {
-		return "[-]"
+		return ERROR_OUTPUT
 	}
+	decodedImages := decode(image)
+	if len(decodedImages) < 1 {
+		return ERROR_OUTPUT
+	}
+	imageDimensions := tea.WindowSizeMsg{
+		Height: decodedImages[0].Bounds().Dy(),
+		Width:  decodedImages[0].Bounds().Dx(),
+	}
+	if size != nil {
+		size.Height *= 2
+		imageDimensions = rescaleImageToBounds(imageDimensions, *size)
+	}
+	rescaledImage := scale(
+		decodedImages,
+		imageDimensions,
+	)
+	output := escape(rescaledImage)
 	return strings.Join(output[0], "")
 }
 
@@ -253,11 +264,11 @@ func GetImageBytesFromURL(URL string) ([]byte, error) {
 	return resBody, nil
 }
 
-func GetImage(URL string, scaleDivisor *int) (string, error) {
+func GetImage(URL string, newSize *tea.WindowSizeMsg) (string, error) {
 	imageBytes, err := GetImageBytesFromURL(URL)
 	if err != nil {
 		return "", err
 	}
-	return GetScaledImage(imageBytes, scaleDivisor), nil
+	return GetScaledImage(imageBytes, newSize), nil
 	// return strings.TrimSuffix(strings.Join(image[0], ""), "\n")
 }
