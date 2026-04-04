@@ -1,6 +1,8 @@
 package play
 
 import (
+	"bandcandy/bandcandy/core/types"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 )
@@ -24,13 +26,38 @@ func InitPlayerCommand() *cobra.Command {
 		},
 	}
 
-	playerCmd.AddCommand(InitPlayCommand())
-	playerCmd.AddCommand(InitStartPlayerCommand())
-	playerCmd.AddCommand(InitTogglePlayStateCommand())
-	playerCmd.AddCommand(InitForwardCommand())
-	playerCmd.AddCommand(InitBackwardCommand())
-	playerCmd.AddCommand(InitStopCommand())
-	playerCmd.AddCommand(InitRewindCommand())
-	playerCmd.AddCommand(InitKillPlayerCommand())
-	return playerCmd
+	taggedCommands := types.TaggedCommands{
+		{
+			Command: InitPlayCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitStartPlayerCommand(),
+		},
+		{
+			Command: InitTogglePlayStateCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitForwardCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitBackwardCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitStopCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitRewindCommand(),
+			Tags:    []types.CommandTag{types.TUI},
+		},
+		{
+			Command: InitKillPlayerCommand(),
+		},
+	}
+	taggedCommands.ApplyCommonFlags()
+	return taggedCommands.AddCommands(playerCmd)
 }
