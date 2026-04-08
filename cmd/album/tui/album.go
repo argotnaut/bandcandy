@@ -4,6 +4,7 @@ import (
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
 	imageTUI "bandcandy/bandcandy/tui/image"
 	"fmt"
+	"time"
 
 	con "github.com/argotnaut/vanitea/container"
 	lc "github.com/argotnaut/vanitea/linearcontainer"
@@ -21,9 +22,13 @@ type TralbumModel struct {
 func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	var trackListItems []list.Item
 	for i, track := range input.Trackinfo {
+		timeFormat := "04:05"
+		if track.Duration.Hours() > 1 {
+			timeFormat = "15:04:05"
+		}
 		trackListItems = append(trackListItems, trackItem{
 			title: fmt.Sprintf("%d - %s", i, track.Title),
-			desc:  track.Duration.String(),
+			desc:  time.Unix(0, 0).UTC().Add(track.Duration).Format(timeFormat),
 		})
 	}
 	trackListModel := con.ComponentFromModel(
