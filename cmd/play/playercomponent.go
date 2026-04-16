@@ -8,6 +8,7 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 /*
@@ -16,6 +17,7 @@ The TUI component that handles the audio player and seekbar
 type PlayerComponent struct {
 	SeekBar      tui.SeekBar
 	UpdatePlayer func() error
+	size         tea.WindowSizeMsg
 }
 
 /*
@@ -151,6 +153,8 @@ func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return p, tea.Quit
 		}
+	case tea.WindowSizeMsg:
+		p.size = msg
 	}
 	if _, ok := msg.(tickMsg); ok {
 		p.UpdatePlayer()
@@ -163,5 +167,11 @@ func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (p PlayerComponent) View() string {
-	return p.SeekBar.View()
+	return lipgloss.Place(
+		p.size.Width,
+		p.size.Height,
+		lipgloss.Center,
+		lipgloss.Center,
+		p.SeekBar.View(),
+	)
 }

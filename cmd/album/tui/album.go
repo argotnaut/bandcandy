@@ -2,14 +2,16 @@ package tui
 
 import (
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
-	imageTUI "bandcandy/bandcandy/tui/image"
 	"fmt"
+	"io"
 	"time"
 
 	con "github.com/argotnaut/vanitea/container"
+	iv "github.com/argotnaut/vanitea/imageview"
 	lc "github.com/argotnaut/vanitea/linearcontainer"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/imroc/req/v3"
 )
 
 type TralbumModel struct {
@@ -17,6 +19,26 @@ type TralbumModel struct {
 	tralbumArt *con.Component
 	container  *lc.LinearContainerModel
 	tralbum    albumTypes.TralbumInfo
+}
+
+func getImageBytesFromURL(url string) ([]byte, error) {
+	client := req.C()
+	client.ImpersonateFirefox()
+	request := client.R()
+	request.SetURL(url)
+
+	resp, err := request.Get(url)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %e", err)
+	}
+	if !resp.IsSuccessState() {
+		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+	}
+	resBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("error reading response body: %e", err)
+	}
+	return resBytes, nil
 }
 
 func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
@@ -36,9 +58,11 @@ func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	)
 	output.trackList = trackListModel
 
+	imageBytes, _ := getImageBytesFromURL(input.ArtURL)
+
 	output.tralbumArt = con.ComponentFromModel(
-		imageTUI.GetImageViewModel(input.ArtURL),
-	)
+		iv.NewImageViewModelFromBytes(imageBytes),
+	).SetShrinkToContent(true)
 	output.container = lc.NewLinearContainerFromComponents(
 		[]*con.Component{
 			output.trackList.SetBorderStyle(con.NO_BORDER_STYLE),

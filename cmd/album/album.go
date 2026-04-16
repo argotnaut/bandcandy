@@ -5,11 +5,12 @@ import (
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
 	"bandcandy/bandcandy/core"
 	coreTypes "bandcandy/bandcandy/core/types"
-	"bandcandy/bandcandy/tui/appframe"
 	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
+
+	af "github.com/argotnaut/vanitea/appframe"
 
 	con "github.com/argotnaut/vanitea/container"
 
@@ -138,11 +139,14 @@ func InitAlbumCommand() *cobra.Command {
 
 			if useTUI {
 				tea.NewProgram(
-					appframe.NewAppFrame([]*con.Component{
-						con.ComponentFromModel(
-							albumTUI.NewTralbumModel(tralbumInfo),
-						).SetBorderStyle(con.NO_BORDER_STYLE).SetFocusBorderStyle(con.NO_BORDER_STYLE),
-					}),
+					af.NewAppFrame(
+						album.Title,
+						[]*con.Component{
+							con.ComponentFromModel(
+								albumTUI.NewTralbumModel(tralbumInfo),
+							).SetBorderStyle(con.NO_BORDER_STYLE).SetFocusBorderStyle(con.NO_BORDER_STYLE),
+						},
+					),
 					tea.WithAltScreen(),
 				).Run()
 			} else {

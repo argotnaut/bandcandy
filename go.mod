@@ -54,7 +54,7 @@ require (
 
 require (
 	charm.land/bubbletea/v2 v2.0.2 // indirect
-	github.com/argotnaut/vanitea v0.0.0-20260329034648-41bbe8e831fa
+	github.com/argotnaut/vanitea v0.0.0-20260416015933-25a1847e1e7f
 	github.com/charmbracelet/bubbletea v1.3.10
 	github.com/creack/pty v1.1.24
 	github.com/disintegration/imaging v1.6.2

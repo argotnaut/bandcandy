@@ -8,6 +8,8 @@ github.com/andybalholm/brotli v1.2.0 h1:ukwgCxwYrmACq68yiUqwIWnGY0cTPox/M94sVwTo
 github.com/andybalholm/brotli v1.2.0/go.mod h1:rzTDkvFWvIrjDXZHkuS16NPggd91W3kUSvPlQ1pLaKY=
 github.com/argotnaut/vanitea v0.0.0-20260329034648-41bbe8e831fa h1:GQ0nQmBlyNqZwX3xBuPOuq9QW1YJiFpESB5+gm3Xvk8=
 github.com/argotnaut/vanitea v0.0.0-20260329034648-41bbe8e831fa/go.mod h1:tfMFCjajwB2twIa9XihRxx+Eg+JT3bDIdXF0nGuDhJw=
+github.com/argotnaut/vanitea v0.0.0-20260416015933-25a1847e1e7f h1:OAT+tseNKjqEILU9/kQ/wkRpoXrd9BNb42ePNWtsqCw=
+github.com/argotnaut/vanitea v0.0.0-20260416015933-25a1847e1e7f/go.mod h1:NwSyo7jYyJDcXZyHFvmyyJYoyTfT016cs+cDMzM2Ibs=
 github.com/atotto/clipboard v0.1.4 h1:EH0zSVneZPSuFR11BlR9YppQTVDbh5+16AmcJi4g1z4=
 github.com/atotto/clipboard v0.1.4/go.mod h1:ZY9tmq7sm5xIbd9bOK4onWV4S6X0u6GY7Vn0Yu86PYI=
 github.com/aymanbagabas/go-osc52/v2 v2.0.1 h1:HwpRHbFMcZLEVr42D4p7XBqjyuxQH5SMiErDT4WkJ2k=
