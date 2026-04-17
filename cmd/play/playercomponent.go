@@ -2,10 +2,11 @@ package play
 
 import (
 	"bandcandy/bandcandy/core"
-	tui "bandcandy/bandcandy/tui"
 	"fmt"
 	"net/rpc"
 	"time"
+
+	sb "github.com/argotnaut/vanitea/seekbar"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -15,7 +16,7 @@ import (
 The TUI component that handles the audio player and seekbar
 */
 type PlayerComponent struct {
-	SeekBar      tui.SeekBar
+	SeekBar      sb.SeekBar
 	UpdatePlayer func() error
 	size         tea.WindowSizeMsg
 }
@@ -46,7 +47,7 @@ func NewPlayerComponent(player *Player) (output PlayerComponent) {
 		(*player).audioPlayer.SetPosition(getTotalDuration())
 		(*player).audioPlayer.Pause()
 	}
-	output.SeekBar = tui.NewSeekBar(
+	output.SeekBar = sb.NewSeekBar(
 		getTotalDuration,
 		getCurrentPosition,
 	)
@@ -115,7 +116,7 @@ func NewRPCPlayerComponent(client *rpc.Client) (output PlayerComponent, err erro
 		}
 		return nil
 	}
-	output.SeekBar = tui.NewSeekBar(
+	output.SeekBar = sb.NewSeekBar(
 		getTotalDuration,
 		getCurrentPosition,
 	)
@@ -160,7 +161,7 @@ func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		p.UpdatePlayer()
 	}
 	newSeekBar, newCmd := p.SeekBar.Update(msg)
-	p.SeekBar, _ = newSeekBar.(tui.SeekBar)
+	p.SeekBar, _ = newSeekBar.(sb.SeekBar)
 	cmds = append(cmds, newCmd)
 
 	return p, tea.Batch(cmds...)
