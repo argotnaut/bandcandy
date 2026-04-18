@@ -302,6 +302,7 @@ var rootCmd = &cobra.Command{
 func init() {
 	taggedCommands := types.TaggedCommands{
 		{Command: tags.InitTagsCommand()},
+		{Command: play.InitKillPlayerCommand()},
 		{
 			Command: discover.InitDiscoverCommand(),
 			Tags: []types.CommandTag{
