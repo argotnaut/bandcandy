@@ -43,6 +43,11 @@ type TrackInfo struct {
 	Duration time.Duration `json:"duration"`
 }
 
+// FilterValue implements [list.Item].
+func (receiver TrackInfo) FilterValue() string {
+	panic("unimplemented")
+}
+
 func (receiver *TrackInfo) UnmarshalJSON(data []byte) error {
 	var rawTrack rawTrackInfo
 	err := json.Unmarshal(data, &rawTrack)

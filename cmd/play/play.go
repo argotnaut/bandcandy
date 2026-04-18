@@ -39,14 +39,16 @@ func PlayTrackAtURL(url string) (client *rpc.Client, err error) {
 		return client, fmt.Errorf("error reading bytes from response: %e", err)
 	}
 	client, err = GetPlayerConnection()
+	if err != nil {
+		return nil, fmt.Errorf("error connecting to player: %e", err)
+	}
 	setAudioArgs := SetAudioArgs{
 		AudioFileType: MP3_FILE_TYPE,
 		File:          respBytes,
 	}
 	err = client.Call("Player.SetAudio", &setAudioArgs, &core.Empty{})
 	if err != nil {
-		fmt.Println("error calling Player.SetAudio:", err)
-		return client, nil
+		return client, fmt.Errorf("error calling Player.SetAudio: %e", err)
 	}
 	return
 }

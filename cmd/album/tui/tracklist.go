@@ -1,6 +1,10 @@
 package tui
 
 import (
+	"bandcandy/bandcandy/cmd/album/types"
+	"fmt"
+	"time"
+
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -8,13 +12,19 @@ import (
 
 var docStyle = lipgloss.NewStyle().Margin(1, 2)
 
-type trackItem struct {
-	title, desc string
-}
+type trackItem types.TrackInfo
 
-func (i trackItem) Title() string       { return i.title }
-func (i trackItem) Description() string { return i.desc }
-func (i trackItem) FilterValue() string { return i.title }
+func (i trackItem) Title() string {
+	return fmt.Sprintf("%d - %s", i.TrackNum, types.TrackInfo(i).Title)
+}
+func (i trackItem) Description() string {
+	timeFormat := "04:05"
+	if i.Duration.Hours() > 1 {
+		timeFormat = "15:04:05"
+	}
+	return time.Unix(0, 0).UTC().Add(i.Duration).Format(timeFormat)
+}
+func (i trackItem) FilterValue() string { return i.Title() }
 
 type trackList struct {
 	list list.Model
@@ -26,13 +36,6 @@ func (m trackList) Init() tea.Cmd {
 
 func (m trackList) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "ctrl+c":
-			return m, tea.Quit
-		case "enter":
-			// TODO: PlayTrackAtURL()
-		}
 	case tea.WindowSizeMsg:
 		h, v := docStyle.GetFrameSize()
 		m.list.SetSize(msg.Width-h, msg.Height-v)

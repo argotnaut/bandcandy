@@ -2,23 +2,24 @@ package tui
 
 import (
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
+	playCmd "bandcandy/bandcandy/cmd/play"
 	"fmt"
 	"io"
-	"time"
 
 	con "github.com/argotnaut/vanitea/container"
 	iv "github.com/argotnaut/vanitea/imageview"
 	lc "github.com/argotnaut/vanitea/linearcontainer"
+	"github.com/argotnaut/vanitea/navshell"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/imroc/req/v3"
+	"github.com/kevm/bubbleo/navstack"
 )
 
 type TralbumModel struct {
-	trackList  *con.Component
-	tralbumArt *con.Component
-	container  *lc.LinearContainerModel
-	tralbum    albumTypes.TralbumInfo
+	tracks    trackList
+	container *lc.LinearContainerModel
+	tralbum   albumTypes.TralbumInfo
 }
 
 func getImageBytesFromURL(url string) ([]byte, error) {
@@ -43,30 +44,25 @@ func getImageBytesFromURL(url string) ([]byte, error) {
 
 func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	var trackListItems []list.Item
-	for i, track := range input.Trackinfo {
-		timeFormat := "04:05"
-		if track.Duration.Hours() > 1 {
-			timeFormat = "15:04:05"
-		}
-		trackListItems = append(trackListItems, trackItem{
-			title: fmt.Sprintf("%d - %s", i, track.Title),
-			desc:  time.Unix(0, 0).UTC().Add(track.Duration).Format(timeFormat),
-		})
+	for _, track := range input.Trackinfo {
+		trackListItems = append(trackListItems, trackItem(track))
 	}
-	trackListModel := con.ComponentFromModel(
-		trackList{list: list.New(trackListItems, list.NewDefaultDelegate(), 0, 0)},
+	output.tracks = trackList{list: list.New(trackListItems, list.NewDefaultDelegate(), 0, 0)}
+	trackListComponent := con.ComponentFromModel(
+		output.tracks,
 	)
-	output.trackList = trackListModel
 
 	imageBytes, _ := getImageBytesFromURL(input.ArtURL)
 
-	output.tralbumArt = con.ComponentFromModel(
+	tralbumArtModel := con.ComponentFromModel(
 		iv.NewImageViewModelFromBytes(imageBytes),
 	).SetShrinkToContent(true)
 	output.container = lc.NewLinearContainerFromComponents(
 		[]*con.Component{
-			output.trackList.SetBorderStyle(con.NO_BORDER_STYLE),
-			output.tralbumArt.SetFocusable(false),
+			trackListComponent,
+			tralbumArtModel.
+				SetFocusable(false).
+				SetBorderStyle(con.NO_BORDER_STYLE),
 		},
 	).SetDirection(lc.HORIZONTAL)
 	output.tralbum = input
@@ -80,6 +76,34 @@ func (m TralbumModel) Init() tea.Cmd {
 func (m TralbumModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "enter":
+			selectedListItem := m.tracks.list.SelectedItem()
+			selectedTrack, _ := selectedListItem.(trackItem)
+			url, err := albumTypes.TrackInfo(selectedTrack).GetFileLink()
+			if err != nil {
+				panic(err)
+			}
+			client, err := playCmd.PlayTrackAtURL(url)
+			if err != nil {
+				panic(fmt.Errorf("error playing track at URL '%s': %e", url, err))
+			}
+			playerModel, err := playCmd.NewRPCPlayerComponent(client)
+			if err != nil {
+				panic(err)
+			}
+			navshell.GetNavShell().Navstack.Push(navstack.NavigationItem{
+				Title: selectedTrack.Title(),
+				Model: playerModel,
+			})
+		}
+	}
+
+	newTracksModel, cmd := m.tracks.Update(msg)
+	m.tracks = newTracksModel.(trackList)
+	cmds = append(cmds, cmd)
 	newContainerModel, cmd := m.container.Update(msg)
 	(*m.container) = newContainerModel.(lc.LinearContainerModel)
 	cmds = append(cmds, cmd)
