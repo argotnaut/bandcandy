@@ -14,9 +14,12 @@ var docStyle = lipgloss.NewStyle().Margin(1, 2)
 
 type trackItem types.TrackInfo
 
+// Returns the title and number of the track
 func (i trackItem) Title() string {
 	return fmt.Sprintf("%d - %s", i.TrackNum, types.TrackInfo(i).Title)
 }
+
+// Returns the duration of the track as a string
 func (i trackItem) Description() string {
 	timeFormat := "04:05"
 	if i.Duration.Hours() > 1 {
@@ -26,6 +29,9 @@ func (i trackItem) Description() string {
 }
 func (i trackItem) FilterValue() string { return i.Title() }
 
+/*
+A list.Model of trackItems
+*/
 type trackList struct {
 	list list.Model
 }

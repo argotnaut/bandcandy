@@ -16,12 +16,18 @@ import (
 	"github.com/kevm/bubbleo/navstack"
 )
 
+/*
+The tea.Model for the tralbum page TUI
+*/
 type TralbumModel struct {
-	tracks    trackList
-	container *lc.LinearContainerModel
-	tralbum   albumTypes.TralbumInfo
+	tracks    trackList                // the list.Model for the list of tracks
+	container *lc.LinearContainerModel // the container for the tracklist and the album art components
+	tralbum   albumTypes.TralbumInfo   // the album tracklist and metadata
 }
 
+/*
+Returns a byte array representing the image at the given URL
+*/
 func getImageBytesFromURL(url string) ([]byte, error) {
 	client := req.C()
 	client.ImpersonateFirefox()
@@ -42,6 +48,9 @@ func getImageBytesFromURL(url string) ([]byte, error) {
 	return resBytes, nil
 }
 
+/*
+Returns a TralbumModel initialized from the given TralbumInfo
+*/
 func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	var trackListItems []list.Item
 	for _, track := range input.Trackinfo {
@@ -69,6 +78,9 @@ func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	return
 }
 
+/*
+Returns the actions associated with the TralbumModel
+*/
 func (m TralbumModel) GetActions() []con.Action {
 	output := m.container.GetActions()
 	return append(output, con.NewDefaultAction(

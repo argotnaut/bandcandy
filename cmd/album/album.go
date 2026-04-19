@@ -45,6 +45,9 @@ func getAlbumPage(url string) (io.Reader, error) {
 	return resp.Body, nil
 }
 
+/*
+Parses out the album art URL from the given HTML node
+*/
 func getAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
 	artDiv, err := core.GetElementWithIDFromHTML(root, TRALBUM_ART_ID)
 	if err != nil {
