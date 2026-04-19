@@ -69,6 +69,31 @@ func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	return
 }
 
+func (m TralbumModel) GetActions() []con.Action {
+	output := m.container.GetActions()
+	return append(output, con.NewDefaultAction(
+		"show-player",
+		"Show the audio player",
+		"ctrl+p",
+		nil,
+		func(c *con.Component) {
+			client, err := playCmd.GetPlayerConnection()
+			if err != nil {
+				panic(err)
+			}
+			playerModel, err := playCmd.NewRPCPlayerComponent(client)
+			if err != nil {
+				panic(err)
+			}
+			navshell.GetNavShell().Navstack.Push(navstack.NavigationItem{
+				Title: "Now playing",
+				Model: playerModel,
+			})
+		},
+		nil,
+	))
+}
+
 func (m TralbumModel) Init() tea.Cmd {
 	return m.container.Init()
 }

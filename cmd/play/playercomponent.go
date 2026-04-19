@@ -6,6 +6,7 @@ import (
 	"net/rpc"
 	"time"
 
+	con "github.com/argotnaut/vanitea/container"
 	sb "github.com/argotnaut/vanitea/seekbar"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -126,6 +127,53 @@ func NewRPCPlayerComponent(client *rpc.Client) (output PlayerComponent, err erro
 	output.SeekBar.Stop = stop
 	output.UpdatePlayer = update
 	return output, err
+}
+
+func (m PlayerComponent) GetActions() (output []con.Action) {
+	// Add play/pause action
+	playPauseFunction := func(c *con.Component) {
+		m.SeekBar.PlayPause()
+	}
+	output = append(output, con.NewDefaultAction(
+		"play/pause",
+		"change the play state of the audio player",
+		"p",
+		nil,
+		playPauseFunction,
+		playPauseFunction,
+	))
+	// Add forward action
+	forwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() + m.SeekBar.ForwardInterval)
+	}
+	undoForwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() - m.SeekBar.ForwardInterval)
+	}
+	output = append(output, con.NewDefaultAction(
+		"forward",
+		"Move the player head forward in the audio file",
+		"f",
+		nil,
+		forwardFunction,
+		undoForwardFunction,
+	))
+	// Add backward action
+	backwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() - m.SeekBar.BackwardInterval)
+	}
+	undoBackwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() + m.SeekBar.BackwardInterval)
+	}
+	output = append(output, con.NewDefaultAction(
+		"backward",
+		"Move the player head backward in the audio file",
+		"b",
+		nil,
+		backwardFunction,
+		undoBackwardFunction,
+	))
+
+	return output
 }
 
 /*
