@@ -2,20 +2,24 @@ package play
 
 import (
 	"bandcandy/bandcandy/core"
-	tui "bandcandy/bandcandy/tui"
 	"fmt"
 	"net/rpc"
 	"time"
 
+	con "github.com/argotnaut/vanitea/container"
+	sb "github.com/argotnaut/vanitea/seekbar"
+
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 )
 
 /*
 The TUI component that handles the audio player and seekbar
 */
 type PlayerComponent struct {
-	SeekBar      tui.SeekBar
+	SeekBar      sb.SeekBar
 	UpdatePlayer func() error
+	size         tea.WindowSizeMsg
 }
 
 /*
@@ -44,7 +48,7 @@ func NewPlayerComponent(player *Player) (output PlayerComponent) {
 		(*player).audioPlayer.SetPosition(getTotalDuration())
 		(*player).audioPlayer.Pause()
 	}
-	output.SeekBar = tui.NewSeekBar(
+	output.SeekBar = sb.NewSeekBar(
 		getTotalDuration,
 		getCurrentPosition,
 	)
@@ -113,7 +117,7 @@ func NewRPCPlayerComponent(client *rpc.Client) (output PlayerComponent, err erro
 		}
 		return nil
 	}
-	output.SeekBar = tui.NewSeekBar(
+	output.SeekBar = sb.NewSeekBar(
 		getTotalDuration,
 		getCurrentPosition,
 	)
@@ -123,6 +127,53 @@ func NewRPCPlayerComponent(client *rpc.Client) (output PlayerComponent, err erro
 	output.SeekBar.Stop = stop
 	output.UpdatePlayer = update
 	return output, err
+}
+
+func (m PlayerComponent) GetActions() (output []con.Action) {
+	// Add play/pause action
+	playPauseFunction := func(c *con.Component) {
+		m.SeekBar.PlayPause()
+	}
+	output = append(output, con.NewDefaultAction(
+		"play/pause",
+		"change the play state of the audio player",
+		"p",
+		nil,
+		playPauseFunction,
+		playPauseFunction,
+	))
+	// Add forward action
+	forwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() + m.SeekBar.ForwardInterval)
+	}
+	undoForwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() - m.SeekBar.ForwardInterval)
+	}
+	output = append(output, con.NewDefaultAction(
+		"forward",
+		"Move the player head forward in the audio file",
+		"f",
+		nil,
+		forwardFunction,
+		undoForwardFunction,
+	))
+	// Add backward action
+	backwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() - m.SeekBar.BackwardInterval)
+	}
+	undoBackwardFunction := func(c *con.Component) {
+		m.SeekBar.SetPosition(m.SeekBar.CurrentTime() + m.SeekBar.BackwardInterval)
+	}
+	output = append(output, con.NewDefaultAction(
+		"backward",
+		"Move the player head backward in the audio file",
+		"b",
+		nil,
+		backwardFunction,
+		undoBackwardFunction,
+	))
+
+	return output
 }
 
 /*
@@ -151,17 +202,25 @@ func (p PlayerComponent) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c":
 			return p, tea.Quit
 		}
+	case tea.WindowSizeMsg:
+		p.size = msg
 	}
 	if _, ok := msg.(tickMsg); ok {
 		p.UpdatePlayer()
 	}
 	newSeekBar, newCmd := p.SeekBar.Update(msg)
-	p.SeekBar, _ = newSeekBar.(tui.SeekBar)
+	p.SeekBar, _ = newSeekBar.(sb.SeekBar)
 	cmds = append(cmds, newCmd)
 
 	return p, tea.Batch(cmds...)
 }
 
 func (p PlayerComponent) View() string {
-	return p.SeekBar.View()
+	return lipgloss.Place(
+		p.size.Width,
+		p.size.Height,
+		lipgloss.Center,
+		lipgloss.Center,
+		p.SeekBar.View(),
+	)
 }

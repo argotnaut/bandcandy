@@ -354,9 +354,8 @@ func GetPlayerConnection() (*rpc.Client, error) {
 		}
 		serverCmd := exec.Command(core.APP, InitPlayerCommand().Use, InitStartPlayerCommand().Use)
 		err = serverCmd.Start()
-		fmt.Printf("Started audio player server process on pid: %d\n", serverCmd.Process.Pid)
 		if err != nil {
-			panic(err)
+			return nil, fmt.Errorf("error running server start command: %e", err)
 		}
 		time.Sleep(time.Second)
 		client, err = dial()

@@ -2,8 +2,10 @@ package play
 
 import (
 	"bandcandy/bandcandy/core"
+	coreTypes "bandcandy/bandcandy/core/types"
 	"fmt"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/spf13/cobra"
 )
 
@@ -22,6 +24,15 @@ func InitTogglePlayStateCommand() *cobra.Command {
 			if err != nil {
 				fmt.Println("Error calling MockPlayer.SetSongName:", err)
 				return
+			}
+
+			useTUI, err := cmd.Flags().GetBool(string(coreTypes.TUI))
+			if useTUI {
+				model, err := NewRPCPlayerComponent(client)
+				if err != nil {
+					panic(err)
+				}
+				tea.NewProgram(model, tea.WithAltScreen()).Run()
 			}
 		},
 	}
