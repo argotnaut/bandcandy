@@ -4,6 +4,7 @@ import (
 	"bandcandy/bandcandy/cmd/album"
 	"bandcandy/bandcandy/cmd/band"
 	"bandcandy/bandcandy/cmd/discover"
+	"bandcandy/bandcandy/cmd/download"
 	"bandcandy/bandcandy/cmd/play"
 	"bandcandy/bandcandy/cmd/search"
 	"bandcandy/bandcandy/cmd/tags"
@@ -303,6 +304,7 @@ func init() {
 	taggedCommands := types.TaggedCommands{
 		{Command: tags.InitTagsCommand()},
 		{Command: play.InitKillPlayerCommand()},
+		{Command: download.InitDownloadCommand()},
 		{
 			Command: discover.InitDiscoverCommand(),
 			Tags: []types.CommandTag{

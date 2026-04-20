@@ -1,6 +1,7 @@
 package tags
 
 import (
+	"bandcandy/bandcandy/core"
 	"fmt"
 	"testing"
 
@@ -8,14 +9,14 @@ import (
 )
 
 func TestGetDiscoverPage(t *testing.T) {
-	_, err := getDiscoverPage()
+	_, err := core.GetReaderFromURL(DISCOVER_PAGE_URL)
 	if err != nil {
 		t.Error(err)
 	}
 }
 
 func TestGetDataBlobFromHTML(t *testing.T) {
-	htmlPage, err := getDiscoverPage()
+	htmlPage, err := core.GetReaderFromURL(DISCOVER_PAGE_URL)
 	if err != nil {
 		t.Errorf("error making web request: %e", err)
 	}

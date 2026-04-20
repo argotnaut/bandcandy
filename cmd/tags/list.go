@@ -1,14 +1,13 @@
 package tags
 
 import (
+	"bandcandy/bandcandy/core"
 	"bandcandy/bandcandy/core/types"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"slices"
 
-	"github.com/imroc/req/v3"
 	"github.com/spf13/cobra"
 	"golang.org/x/net/html"
 )
@@ -34,23 +33,6 @@ type DataBlob struct {
 			Times      []types.Tag `json:"times"`
 		} `json:"initialState"`
 	} `json:"appData"`
-}
-
-/*
-Makes the web request to the discover page and returns the response bytes
-*/
-func getDiscoverPage() (io.Reader, error) {
-	client := req.C()
-	client.ImpersonateChrome()
-	resp, err := client.R().Get(DISCOVER_PAGE_URL)
-	if err != nil {
-		return nil, fmt.Errorf("request failed: %e\n", err)
-	}
-	if !resp.IsSuccessState() {
-		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
-	}
-
-	return resp.Body, nil
 }
 
 /*
@@ -91,7 +73,7 @@ func getDataBlobFromHTML(doc *html.Node) (dataBlob string, err error) {
 Makes the web request to the discovery page and parses the response into a list of tags
 */
 func getTagsFromDiscoverPage() ([]types.Tag, error) {
-	resp, err := getDiscoverPage()
+	resp, err := core.GetReaderFromURL(DISCOVER_PAGE_URL)
 	if err != nil {
 		return nil, err
 	}
