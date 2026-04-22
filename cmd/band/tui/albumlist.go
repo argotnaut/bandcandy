@@ -19,7 +19,7 @@ func (i tralbumItem) Title() string {
 }
 
 func (i tralbumItem) Description() string {
-	return ""
+	return i.URL
 }
 func (i tralbumItem) FilterValue() string { return i.Title() }
 

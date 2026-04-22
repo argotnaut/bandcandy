@@ -103,8 +103,8 @@ func (m BandModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if err != nil {
 				panic(fmt.Errorf("error parsing band url '%s': %e", m.band.URL, err))
 			}
-			targetURL.Path = path.Join(targetURL.Path, selectedTralbum.URL)
-			tralbumInfo, err := album.GetTralbumFromURL(targetURL.String())
+			targetURL.Path = path.Join(selectedTralbum.URL)
+			tralbumInfo, err := album.GetTralbumFromURL(fmt.Sprintf("%s", targetURL.String()))
 			if err != nil {
 				panic(fmt.Errorf("error getting tralbum info from url '%s': %e", targetURL.String(), err))
 			}
