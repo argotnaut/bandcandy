@@ -46,7 +46,11 @@ func GetAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
 /*
 Returns the track/album data from the bytes of the web response
 */
-func GetTralbumFromResponse(resp []byte) (output albumTypes.TralbumInfo, err error) {
+func GetTralbumFromURL(url string) (output albumTypes.TralbumInfo, err error) {
+	resp, err := core.GetBytesFromURL(url)
+	if err != nil {
+		panic(err)
+	}
 	// Parse web response into HTML
 	root, err := html.Parse(bytes.NewReader(resp))
 	if root == nil {
@@ -82,35 +86,9 @@ func InitAlbumCommand() *cobra.Command {
 		Short: "Read album page",
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			resp, err := core.GetBytesFromURL(args[0])
+			tralbumInfo, err := GetTralbumFromURL(args[0])
 			if err != nil {
 				panic(err)
-			}
-			tralbumInfo, err := GetTralbumFromResponse(resp)
-			if err != nil {
-				panic(err)
-			}
-			band := coreTypes.Band{
-				Name: tralbumInfo.Artist,
-			}
-			album := coreTypes.Album{
-				Title:  tralbumInfo.Current.Title,
-				Band:   &band,
-				ArtURL: tralbumInfo.ArtURL,
-			}
-			for _, trackinfo := range tralbumInfo.Trackinfo {
-				trackFileURL, err := trackinfo.GetFileLink()
-				if err != nil {
-					panic(err)
-				}
-				newTrack := coreTypes.Track{
-					Title:    trackinfo.Title,
-					Duration: trackinfo.Duration,
-					Link:     trackFileURL,
-					Band:     &band,
-					Album:    &album,
-				}
-				album.Tracks = append(album.Tracks, newTrack)
 			}
 
 			useTUI, err := cmd.Flags().GetBool(string(coreTypes.TUI))
@@ -118,7 +96,7 @@ func InitAlbumCommand() *cobra.Command {
 			if useTUI {
 				tea.NewProgram(
 					af.NewAppFrame(
-						album.Title,
+						tralbumInfo.Current.Title,
 						[]*con.Component{
 							con.ComponentFromModel(
 								albumTUI.NewTralbumModel(tralbumInfo),
@@ -128,6 +106,28 @@ func InitAlbumCommand() *cobra.Command {
 					tea.WithAltScreen(),
 				).Run()
 			} else {
+				band := coreTypes.Band{
+					Name: tralbumInfo.Artist,
+				}
+				album := coreTypes.Album{
+					Title:  tralbumInfo.Current.Title,
+					Band:   &band,
+					ArtURL: tralbumInfo.ArtURL,
+				}
+				for _, trackinfo := range tralbumInfo.Trackinfo {
+					trackFileURL, err := trackinfo.GetFileLink()
+					if err != nil {
+						panic(err)
+					}
+					newTrack := coreTypes.Track{
+						Title:    trackinfo.Title,
+						Duration: trackinfo.Duration,
+						Link:     trackFileURL,
+						Band:     &band,
+						Album:    &album,
+					}
+					album.Tracks = append(album.Tracks, newTrack)
+				}
 				output, err := json.MarshalIndent(album, "", "    ")
 				if err != nil {
 					panic(err)

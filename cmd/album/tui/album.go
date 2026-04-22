@@ -19,7 +19,7 @@ import (
 The tea.Model for the tralbum page TUI
 */
 type TralbumModel struct {
-	tracks    trackList                // the list.Model for the list of tracks
+	tracks    *trackList               // the list.Model for the list of tracks
 	container *lc.LinearContainerModel // the container for the tracklist and the album art components
 	tralbum   albumTypes.TralbumInfo   // the album tracklist and metadata
 }
@@ -32,7 +32,7 @@ func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 	for _, track := range input.Trackinfo {
 		trackListItems = append(trackListItems, trackItem(track))
 	}
-	output.tracks = trackList{list: list.New(trackListItems, list.NewDefaultDelegate(), 0, 0)}
+	output.tracks = &trackList{list: list.New(trackListItems, list.NewDefaultDelegate(), 0, 0)}
 	trackListComponent := con.ComponentFromModel(
 		output.tracks,
 	)
@@ -115,7 +115,9 @@ func (m TralbumModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	newTracksModel, cmd := m.tracks.Update(msg)
-	m.tracks = newTracksModel.(trackList)
+	if m.tracks != nil {
+		*(m.tracks) = newTracksModel.(trackList)
+	}
 	cmds = append(cmds, cmd)
 	newContainerModel, cmd := m.container.Update(msg)
 	(*m.container) = newContainerModel.(lc.LinearContainerModel)

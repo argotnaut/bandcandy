@@ -24,6 +24,7 @@ A track's information as provided by a track or album page
 */
 type BandInfo struct {
 	Title     string        `json:"title"`
+	URL       string        `json:"url"`
 	ArtURL    string        `json:"art_url"`
 	Location  string        `json:"location"`
 	BandLinks []string      `json:"band_links"`

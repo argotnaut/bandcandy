@@ -18,12 +18,7 @@ func InitDownloadCommand() *cobra.Command {
 		Short: "Download and tag the tracks from a track/album page",
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			tralbumURL := args[0]
-			resp, err := core.GetBytesFromURL(tralbumURL)
-			if err != nil {
-				panic(err)
-			}
-			tralbumInfo, err := album.GetTralbumFromResponse(resp)
+			tralbumInfo, err := album.GetTralbumFromURL(args[0])
 			if err != nil {
 				panic(err)
 			}
