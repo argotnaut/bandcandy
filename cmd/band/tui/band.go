@@ -8,7 +8,6 @@ import (
 	"bandcandy/bandcandy/core"
 	"fmt"
 	"net/url"
-	"os"
 	"path"
 
 	con "github.com/argotnaut/vanitea/container"
@@ -104,9 +103,7 @@ func (m BandModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if err != nil {
 				panic(fmt.Errorf("error parsing band url '%s': %e", m.band.URL, err))
 			}
-			fmt.Fprintf(os.Stderr, "targetURL: %+v\n", targetURL)
 			targetURL.Path = path.Join(targetURL.Path, selectedTralbum.URL)
-			fmt.Fprintf(os.Stderr, "joining targetURL.Path '%s' with selectedTralbum.URL '%s', for %s\n", targetURL.Path, selectedTralbum.URL, targetURL.String())
 			tralbumInfo, err := album.GetTralbumFromURL(targetURL.String())
 			if err != nil {
 				panic(fmt.Errorf("error getting tralbum info from url '%s': %e", targetURL.String(), err))
