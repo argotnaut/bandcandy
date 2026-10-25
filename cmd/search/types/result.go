@@ -14,9 +14,9 @@ import (
 type ObjectType string
 
 const (
-	TYPE_BAND  ObjectType = "b"
-	TYPE_ALBUM ObjectType = "a"
-	TYPE_TRACK ObjectType = "t"
+	TYPE_BAND  ObjectType = "band"
+	TYPE_ALBUM ObjectType = "album"
+	TYPE_TRACK ObjectType = "track"
 
 	RESULT_METADATA_ATTRIBUTE = "data-search"
 	ART_TAG                   = "img"

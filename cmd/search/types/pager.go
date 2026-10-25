@@ -69,22 +69,30 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 		return newRequest
 	}
 
-	resp, err := getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
+	req := getNewRequest(term, itemType, page)
+	if req == nil {
+		return nil, fmt.Errorf("failed to create request\n")
+	}
+	resp, err := req.Get(SEARCH_PAGE_URL)
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %e\n", err)
 	}
+	retryDuration := time.Duration(time.Second * 10)
 	if !resp.IsSuccessState() {
 		// return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
 		if resp.StatusCode == 429 {
-			time.Sleep(time.Duration(time.Second * 10))
-			resp, err = getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
+			time.Sleep(retryDuration)
+			resp, err = req.Get(SEARCH_PAGE_URL)
 			if err != nil {
-				return resp.Body, fmt.Errorf("request failed after getting status 429 and waiting: %e\n", err)
+				return resp.Body, fmt.Errorf("initial request failed after getting status 429 and waiting: %e\n", err)
 			}
 		} else {
-			return resp.Body, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String())
+			return resp.Body, fmt.Errorf("initial request blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String())
 		}
 	}
+	req = getNewRequest(term, itemType, page).SetHeader("Cookie", strings.Split(resp.Header["Set-Cookie"][0], ";")[0])
+	fmt.Printf("%+v\n", strings.Split(resp.Header["Set-Cookie"][0], ";")[0])
+	resp, err = req.Get(SEARCH_PAGE_URL)
 
 	return resp.Body, nil
 }

@@ -2,12 +2,19 @@ package search
 
 import (
 	"bandcandy/bandcandy/cmd/search/tags"
+	"bandcandy/bandcandy/cmd/search/tui"
 	"bandcandy/bandcandy/cmd/search/types"
+	coreTypes "bandcandy/bandcandy/core/types"
+
 	"encoding/json"
 	"fmt"
 	"log"
 	"slices"
 	"strings"
+
+	af "github.com/argotnaut/vanitea/appframe"
+	con "github.com/argotnaut/vanitea/container"
+	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/spf13/cobra"
 )
@@ -66,7 +73,8 @@ func InitSearchCommand() *cobra.Command {
 		Short: "Search for bands, albums, and tracks",
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			pager := types.NewPagerFromSearchTerm(args[0])
+			searchTerm := args[0]
+			pager := types.NewPagerFromSearchTerm(searchTerm)
 			pager.Type = mapStringToObjectType(objectType)
 
 			var results []types.Result
@@ -88,18 +96,33 @@ func InitSearchCommand() *cobra.Command {
 			}
 			results = append(results, pagerResults...)
 
-			outputObject := struct {
-				PageCount int
-				Results   []types.Result
-			}{
-				PageCount: pager.GetPageCount(),
-				Results:   results,
+			useTUI, err := cmd.Flags().GetBool(string(coreTypes.TUI))
+			if useTUI {
+				tea.NewProgram(
+					af.NewAppFrame(
+						fmt.Sprintf("Search: %s", searchTerm),
+						[]*con.Component{
+							con.ComponentFromModel(
+								tui.NewSearchModel(results),
+							).SetBorderStyle(con.NO_BORDER_STYLE).SetFocusBorderStyle(con.NO_BORDER_STYLE),
+						},
+					),
+					tea.WithAltScreen(),
+				).Run()
+			} else {
+				outputObject := struct {
+					PageCount int
+					Results   []types.Result
+				}{
+					PageCount: pager.GetPageCount(),
+					Results:   results,
+				}
+				output, err := json.MarshalIndent(outputObject, "", "    ")
+				if err != nil {
+					panic(err)
+				}
+				fmt.Printf("%s\n", string(output))
 			}
-			output, err := json.MarshalIndent(outputObject, "", "    ")
-			if err != nil {
-				panic(err)
-			}
-			fmt.Printf("%s\n", string(output))
 		},
 	}
 
