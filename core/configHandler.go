@@ -14,6 +14,7 @@ const (
 	AUTH_PATH = "auth.json"
 )
 
+// Manages the settings and config files
 type ConfigHandler struct {
 	AuthInfo      types.AuthInfo
 	authInfoViper *viper.Viper
