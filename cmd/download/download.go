@@ -57,6 +57,11 @@ func InitDownloadCommand() *cobra.Command {
 				tag.SetArtist(tralbumInfo.Artist)
 				tag.SetTitle(trackinfo.Title)
 				tag.SetAlbum(tralbumInfo.Current.Title)
+				tag.AddTextFrame(
+					tag.CommonID("Track number/Position in set"),
+					tag.DefaultEncoding(),
+					fmt.Sprint(trackinfo.TrackNum),
+				)
 				imageBytes, err := core.GetBytesFromURL(tralbumInfo.ArtURL)
 				if err != nil {
 					panic(fmt.Errorf("error getting album art for '%s': %e", trackinfo.Title, err))
@@ -76,6 +81,7 @@ func InitDownloadCommand() *cobra.Command {
 				if err = tag.Save(); err != nil {
 					log.Fatal("Error while saving a tag: ", err)
 				}
+				
 				tag.WriteTo(outputFile)
 			}
 		},
