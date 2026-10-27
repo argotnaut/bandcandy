@@ -102,7 +102,7 @@ func InitSearchCommand() *cobra.Command {
 			if err != nil {
 				panic(err)
 			}
-			fmt.Printf("\r\n\033[1A\033[K%s\n", string(output))
+			fmt.Printf("%s\n", string(output))
 		},
 	}
 

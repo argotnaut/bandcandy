@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/imroc/req/v3"
 	"golang.org/x/net/html"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
 )
 
 const (
@@ -56,32 +58,32 @@ func (p Pager) GetPageCount() int {
 Makes the web request to the search page and returns the bytes of the response
 */
 func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Reader, error) {
-	client := req.C()
-	client.ImpersonateChrome()
-
-	getNewRequest := func(term string, itemType ObjectType, page int) *req.Request {
-		newRequest := client.R()
-		newRequest.SetURL(SEARCH_PAGE_URL)
-		newRequest.AddQueryParam("q", term)
-		newRequest.AddQueryParam("item_type", string(itemType))
-		newRequest.AddQueryParam("page", strconv.Itoa(page))
-		return newRequest
-	}
-
-	resp, err := getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
+  cookieJar, err := cookiejar.New(nil)
 	if err != nil {
-		return nil, fmt.Errorf("request failed: %e\n", err)
+		return nil, fmt.Errorf("error creating new cookie jar: %e", err)
 	}
-	if !resp.IsSuccessState() {
-		// return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+	client := &http.Client{Jar: cookieJar, Timeout: 30 * time.Second}
+	parsedURL, err := url.Parse(SEARCH_PAGE_URL)
+	q := parsedURL.Query()
+	q.Set("q", term)
+	q.Set("item_type", string(itemType))
+	q.Set("page", strconv.Itoa(page))
+	parsedURL.RawQuery = q.Encode()
+
+	resp, err := core.GetVerifyBrowser(client, parsedURL.String())
+	if err != nil {
+		return resp.Body, fmt.Errorf("error making verified browser request: %e", err)
+	}
+
+	if resp.StatusCode != http.StatusOK {
 		if resp.StatusCode == 429 {
 			time.Sleep(time.Duration(time.Second * 10))
-			resp, err = getNewRequest(term, itemType, page).Get(SEARCH_PAGE_URL)
+			resp, err := core.GetVerifyBrowser(client, parsedURL.String())
 			if err != nil {
 				return resp.Body, fmt.Errorf("request failed after getting status 429 and waiting: %e\n", err)
 			}
 		} else {
-			return resp.Body, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String())
+			return resp.Body, fmt.Errorf("blocked with Status Code: %d, response: %+v", resp.StatusCode, resp)
 		}
 	}
 
