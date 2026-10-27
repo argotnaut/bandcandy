@@ -16,17 +16,18 @@ import (
 	"time"
 )
 
-// Structs for JSON parsing
 type PatRequestData struct {
 	Ty   string `json:"ty"`
 	Auth string `json:"auth"`
 }
 
+// The data structure expected by the first request to the POW endpoint
 type PatRequest struct {
 	Token string         `json:"token"`
 	Data  []PatRequestData `json:"data"`
 }
 
+// The data structure returned by the first request to the POW endpoint
 type PowChallenge struct {
 	Ty   string `json:"ty"`
 	Data struct {
@@ -37,6 +38,7 @@ type PowChallenge struct {
 	} `json:"data"`
 }
 
+// The data structure expected by the second request to the POW endpoint
 type ChallengeResponse struct {
 	Ch  []PowChallenge `json:"ch"`
 	Tok string         `json:"tok"`
@@ -47,7 +49,11 @@ type PowAnswerPayload struct {
 	Data  []interface{} `json:"data"`
 }
 
-// Helper to compute POW answer.
+/* Helper to compute POW answer.
+*	This function is given a base string and tries to find the
+*	two characters which, when appended to the base string, cause
+* the base string's sha256 hash to equal the given target String
+*/
 func powAnswer(base, targetHex string) string {
 	charset := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 	suffix := make([]byte, 2)
@@ -64,7 +70,6 @@ func powAnswer(base, targetHex string) string {
 	}
 	return ""
 }
-
 
 // Checks if cookies are valid and refreshes them if needed
 func GetVerifyBrowser(client *http.Client, targetURL string) (*http.Response, error) {
