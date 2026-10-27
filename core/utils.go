@@ -2,14 +2,21 @@ package core
 
 import (
 	"fmt"
+	"os"
+	"runtime"
 	"slices"
 
+	"github.com/creack/pty"
+	"github.com/mattn/go-isatty"
+	"github.com/nsf/termbox-go"
 	"golang.org/x/net/html"
 )
 
 const (
 	APP = "bandcandy"
 )
+
+type Empty struct{}
 
 func GetElementWithClassFromHTML(doc *html.Node, class string) (output *html.Node, err error) {
 	var parse func(*html.Node)
@@ -114,4 +121,32 @@ func GetElementWithIDFromHTML(doc *html.Node, id string) (output *html.Node, err
 	return
 }
 
+func GetTerminalSize() (width int, height int, err error) {
+	cols := 80
+	rows := 24
 
+	OperatingSystem := runtime.GOOS
+	switch OperatingSystem {
+	case "windows":
+		if err := termbox.Init(); err != nil {
+			panic(err)
+		}
+		w, h := termbox.Size()
+		termbox.Close()
+		return w, h, nil
+	default:
+		if isatty.IsTerminal(os.Stdout.Fd()) {
+			if rows, cols, err = pty.Getsize(os.Stdout); err != nil {
+				return -1, -1, fmt.Errorf("failed to get the terminal size: %v", err)
+			}
+		}
+	}
+	return rows, cols, nil
+}
+
+func NilOr[T any](ptr *T, alt T) T {
+	if ptr == nil {
+		return alt
+	}
+	return *ptr
+}

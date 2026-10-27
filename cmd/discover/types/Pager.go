@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/imroc/req/v3"
@@ -115,4 +117,18 @@ func (p *Pager) GetNextPage() error {
 		p.TotalResultCount = response.ResultCount
 	}
 	return nil
+}
+
+func (p *Pager) GetPagesWithProgress(startPage int, endPage int) (results []Result, err error) {
+	for i := startPage; i <= endPage; i++ {
+		pageIndicatorString := fmt.Sprintf("Requesting page %d", i)
+		fmt.Fprintf(os.Stderr, "%s", pageIndicatorString)
+		err = p.GetNextPage()
+		if err != nil {
+			return results, fmt.Errorf("error getting next page: %e", err)
+		}
+		results = append(results, p.Results...)
+		fmt.Fprintf(os.Stderr, "\r%s\r", strings.Repeat(" ", len(pageIndicatorString)))
+	}
+	return
 }

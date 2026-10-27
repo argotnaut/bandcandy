@@ -22,6 +22,8 @@ type TralbumInfo struct {
 	Id int `json:"id"`
 	// A slice describing any associated tracks
 	Trackinfo []TrackInfo `json:"trackinfo"`
+	// The URL of the album's cover art image
+	ArtURL string `json:"art_url"`
 	// The URL of the track/album page
-	Url string `json:"url"`
+	URL string `json:"url"`
 }

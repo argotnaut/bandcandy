@@ -1,6 +1,7 @@
 package album
 
 import (
+	albumTUI "bandcandy/bandcandy/cmd/album/tui"
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
 	"bandcandy/bandcandy/core"
 	coreTypes "bandcandy/bandcandy/core/types"
@@ -8,15 +9,21 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"time"
 
+	af "github.com/argotnaut/vanitea/appframe"
+
+	con "github.com/argotnaut/vanitea/container"
+
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/imroc/req/v3"
 	"github.com/spf13/cobra"
 	"golang.org/x/net/html"
 )
 
 const (
-	TRALBUM_INFO_ATTR_NAME = "data-tralbum" // The name of the HTML tag attribute that holds the track/album info
+	TRALBUM_INFO_ATTR_NAME   = "data-tralbum" // The name of the HTML tag attribute that holds the track/album info
+	TRALBUM_ART_ID           = "tralbumArt"   // The ID of the div containing the album art image
+	TRALBUM_ART_ANCHOR_CLASS = "popupImage"   // The class of the 'a' tag which links to the larger album image
 )
 
 /*
@@ -36,6 +43,25 @@ func getAlbumPage(url string) (io.Reader, error) {
 		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
 	}
 	return resp.Body, nil
+}
+
+/*
+Parses out the album art URL from the given HTML node
+*/
+func getAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
+	artDiv, err := core.GetElementWithIDFromHTML(root, TRALBUM_ART_ID)
+	if err != nil {
+		return output, fmt.Errorf("error finding the album art div: %e", err)
+	}
+	imageElement, err := core.GetElementWithClassFromHTML(artDiv, TRALBUM_ART_ANCHOR_CLASS)
+	if err != nil {
+		return output, fmt.Errorf("error finding img tag in album art div: %e", err)
+	}
+	albumArtURL, err := core.GetValueFromAttribute(imageElement, "href")
+	if err != nil {
+		return output, fmt.Errorf("error getting image source from album art img element: %e", err)
+	}
+	return albumArtURL, nil
 }
 
 /*
@@ -68,6 +94,10 @@ func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err 
 		return output, fmt.Errorf("error unmarshalling tralbum info string into struct: %e", err)
 	}
 
+	output.ArtURL, err = getAlbumArtURLFromHTML(root)
+	if err != nil {
+		return output, fmt.Errorf("error getting album art from tralbum page: %e", err)
+	}
 	return output, nil
 }
 
@@ -89,8 +119,9 @@ func InitAlbumCommand() *cobra.Command {
 				Name: tralbumInfo.Artist,
 			}
 			album := coreTypes.Album{
-				Title: tralbumInfo.Current.Title,
-				Band:  &band,
+				Title:  tralbumInfo.Current.Title,
+				Band:   &band,
+				ArtURL: tralbumInfo.ArtURL,
 			}
 			for _, trackinfo := range tralbumInfo.Trackinfo {
 				trackFileURL, err := trackinfo.GetFileLink()
@@ -99,7 +130,7 @@ func InitAlbumCommand() *cobra.Command {
 				}
 				newTrack := coreTypes.Track{
 					Title:    trackinfo.Title,
-					Duration: time.Duration(trackinfo.Duration * float64(time.Second)),
+					Duration: trackinfo.Duration,
 					Link:     trackFileURL,
 					Band:     &band,
 					Album:    &album,
@@ -107,11 +138,27 @@ func InitAlbumCommand() *cobra.Command {
 				album.Tracks = append(album.Tracks, newTrack)
 			}
 
-			output, err := json.MarshalIndent(album, "", "    ")
-			if err != nil {
-				panic(err)
+			useTUI, err := cmd.Flags().GetBool(string(coreTypes.TUI))
+
+			if useTUI {
+				tea.NewProgram(
+					af.NewAppFrame(
+						album.Title,
+						[]*con.Component{
+							con.ComponentFromModel(
+								albumTUI.NewTralbumModel(tralbumInfo),
+							).SetBorderStyle(con.NO_BORDER_STYLE).SetFocusBorderStyle(con.NO_BORDER_STYLE),
+						},
+					),
+					tea.WithAltScreen(),
+				).Run()
+			} else {
+				output, err := json.MarshalIndent(album, "", "    ")
+				if err != nil {
+					panic(err)
+				}
+				fmt.Printf("%s\n", string(output))
 			}
-			fmt.Printf("%s\n", string(output))
 
 		},
 	}

@@ -31,6 +31,8 @@ type BandInfo struct {
 	Tralbums  []TralbumInfo `json:"music"`
 }
 
+type MusicGridNotFoundError error
+
 func (b *BandInfo) getBandBioFromHTML(root *html.Node) (err error) {
 	// Get band title from HTML
 	bandTitleElement, err := core.GetElementWithClassFromHTML(root, BIO_INFO_TITLE_CLASS_VALUE)
@@ -55,6 +57,48 @@ func (b *BandInfo) getBandBioFromHTML(root *html.Node) (err error) {
 	return nil
 }
 
+func (b *BandInfo) getBandShowsFromHTML(root *html.Node) (err error) {
+	showography, err := core.GetElementWithIDFromHTML(root, SHOW_INFO_AREA_ID)
+	if err != nil {
+		return fmt.Errorf("error finding div for show list in HTML: %e", err)
+	}
+	showList, err := core.GetElementsWithTagFromHTML(showography, "ul")
+	if err != nil || len(showList) < 1 {
+		return fmt.Errorf("error finding the list of shows in the showography section: %e", err)
+	}
+	showListItems, err := core.GetElementsWithTagFromHTML(showList[0], "li")
+	if err != nil {
+		return fmt.Errorf("error finding shows in show list: %e", err)
+	}
+	for i, showItem := range showListItems {
+		newShow, err := getShowFromHTML(showItem)
+		if err != nil {
+			return fmt.Errorf("error parsing show %d: %e", i, err)
+		}
+		b.Shows = append(b.Shows, newShow)
+	}
+	return nil
+}
+
+func (b *BandInfo) getBandLinksFromHTML(root *html.Node) (err error) {
+	bandLinksListElement, err := core.GetElementWithIDFromHTML(root, BAND_LINKS_LIST_ID)
+	if err != nil || bandLinksListElement == nil {
+		return fmt.Errorf("error getting band links list: %e", err)
+	}
+	bandLinkElements, err := core.GetElementsWithTagFromHTML(bandLinksListElement, "a")
+	if err != nil {
+		return fmt.Errorf("error getting anchor tags for band links: %e", err)
+	}
+	for i, bandLinkElement := range bandLinkElements {
+		link, err := core.GetValueFromAttribute(bandLinkElement, "href")
+		if err != nil {
+			return fmt.Errorf("error getting href from band link %d: %e", i, err)
+		}
+		b.BandLinks = append(b.BandLinks, link)
+	}
+	return nil
+}
+
 func BandInfoFromHTML(root *html.Node) (output BandInfo, err error) {
 	// Get band bio
 	bioElement, err := core.GetElementWithIDFromHTML(root, BIO_ID_VALUE)
@@ -67,45 +111,14 @@ func BandInfoFromHTML(root *html.Node) (output BandInfo, err error) {
 	}
 
 	// Get band links (if present)
-	bandLinksListElement, err := core.GetElementWithIDFromHTML(root, BAND_LINKS_LIST_ID)
-	if err == nil && bandLinksListElement != nil {
-		bandLinkElements, err := core.GetElementsWithTagFromHTML(bandLinksListElement, "a")
-		if err == nil {
-			for i, bandLinkElement := range bandLinkElements {
-				link, err := core.GetValueFromAttribute(bandLinkElement, "href")
-				if err != nil {
-					return output, fmt.Errorf("error getting href from band link %d: %e", i, err)
-				}
-				output.BandLinks = append(output.BandLinks, link)
-			}
-		}
-	}
-
-	// Get band shows
-	showography, err := core.GetElementWithIDFromHTML(root, SHOW_INFO_AREA_ID)
-	if err != nil {
-		return output, fmt.Errorf("error finding div for show list in HTML: %e", err)
-	}
-	showList, err := core.GetElementsWithTagFromHTML(showography, "ul")
-	if err != nil || len(showList) < 1 {
-		return output, fmt.Errorf("error finding the list of shows in the showography section: %e", err)
-	}
-	showListItems, err := core.GetElementsWithTagFromHTML(showList[0], "li")
-	if err != nil {
-		return output, fmt.Errorf("error finding shows in show list: %e", err)
-	}
-	for i, showItem := range showListItems {
-		newShow, err := getShowFromHTML(showItem)
-		if err != nil {
-			return output, fmt.Errorf("error parsing show %d: %e", i, err)
-		}
-		output.Shows = append(output.Shows, newShow)
-	}
+	output.getBandLinksFromHTML(root)
+	// Get band shows (if present)
+	output.getBandShowsFromHTML(root)
 
 	// Get band music
 	musicGridElement, err := core.GetElementWithIDFromHTML(root, MUSIC_GRID_ID)
 	if err != nil {
-		return output, fmt.Errorf("error finding music grid by id '%s': %e", MUSIC_GRID_ID, err)
+		return output, MusicGridNotFoundError(fmt.Errorf("error finding music grid by id '%s': %e", MUSIC_GRID_ID, err))
 	}
 	tralbumElements, err := core.GetElementsWithTagFromHTML(musicGridElement, TRALBUM_ELEMENT_TAG)
 	if err != nil || len(tralbumElements) < 1 {

@@ -8,6 +8,7 @@ import (
 	"bandcandy/bandcandy/cmd/search"
 	"bandcandy/bandcandy/cmd/tags"
 	"bandcandy/bandcandy/core"
+	"bandcandy/bandcandy/core/types"
 	"bufio"
 	"bytes"
 	"fmt"
@@ -22,7 +23,7 @@ import (
 )
 
 // This line is updated automatically by ../.github/workflows/release.yaml
-const VERSION = "0.2.1"
+const VERSION = "1.1.0"
 
 func moveBinary(destination string, app string) string {
 	executablePath, err := os.Executable()
@@ -299,13 +300,37 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
-
-	rootCmd.AddCommand(tags.InitTagsCommand())
-	rootCmd.AddCommand(discover.InitDiscoverCommand())
-	rootCmd.AddCommand(play.InitPlayCommand())
-	rootCmd.AddCommand(search.InitSearchCommand())
-	rootCmd.AddCommand(album.InitAlbumCommand())
-	rootCmd.AddCommand(band.InitBandCommand())
+	taggedCommands := types.TaggedCommands{
+		{Command: tags.InitTagsCommand()},
+		{Command: play.InitKillPlayerCommand()},
+		{
+			Command: discover.InitDiscoverCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{Command: play.InitPlayerCommand()},
+		{
+			Command: search.InitSearchCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{
+			Command: album.InitAlbumCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+		{
+			Command: band.InitBandCommand(),
+			Tags: []types.CommandTag{
+				types.TUI,
+			},
+		},
+	}
+	taggedCommands.ApplyCommonFlags()
+	taggedCommands.AddCommands(rootCmd)
 
 	rootCmd.Flags().BoolP("version", "v", false, "Prints the current version")
 	rootCmd.Flags().Bool("install", false, "Installs this binary on the current system")
