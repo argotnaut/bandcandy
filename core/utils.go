@@ -2,11 +2,13 @@ package core
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"runtime"
 	"slices"
 
 	"github.com/creack/pty"
+	"github.com/imroc/req/v3"
 	"github.com/mattn/go-isatty"
 	"github.com/nsf/termbox-go"
 	"golang.org/x/net/html"
@@ -149,4 +151,38 @@ func NilOr[T any](ptr *T, alt T) T {
 		return alt
 	}
 	return *ptr
+}
+
+/*
+Makes a web request and returns the response as an io.Reader
+*/
+func GetReaderFromURL(url string) (io.Reader, error) {
+	client := req.C()
+	client.ImpersonateFirefox()
+	request := client.R()
+	request.SetURL(url)
+
+	resp, err := request.Get(url)
+	if err != nil {
+		return nil, fmt.Errorf("request failed: %e\n", err)
+	}
+	if !resp.IsSuccessState() {
+		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
+	}
+	return resp.Body, nil
+}
+
+/*
+Makes a web request and returns the response as a byte slice
+*/
+func GetBytesFromURL(url string) ([]byte, error) {
+	reader, err := GetReaderFromURL(url)
+	if err != nil {
+		return nil, err
+	}
+	respBytes, err := io.ReadAll(reader)
+	if err != nil {
+		return nil, fmt.Errorf("error reading bytes from response: %e", err)
+	}
+	return respBytes, nil
 }

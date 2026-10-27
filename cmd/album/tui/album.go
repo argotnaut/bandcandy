@@ -3,8 +3,8 @@ package tui
 import (
 	albumTypes "bandcandy/bandcandy/cmd/album/types"
 	playCmd "bandcandy/bandcandy/cmd/play"
+	"bandcandy/bandcandy/core"
 	"fmt"
-	"io"
 
 	con "github.com/argotnaut/vanitea/container"
 	iv "github.com/argotnaut/vanitea/imageview"
@@ -12,7 +12,6 @@ import (
 	"github.com/argotnaut/vanitea/navshell"
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/imroc/req/v3"
 	"github.com/kevm/bubbleo/navstack"
 )
 
@@ -23,29 +22,6 @@ type TralbumModel struct {
 	tracks    trackList                // the list.Model for the list of tracks
 	container *lc.LinearContainerModel // the container for the tracklist and the album art components
 	tralbum   albumTypes.TralbumInfo   // the album tracklist and metadata
-}
-
-/*
-Returns a byte array representing the image at the given URL
-*/
-func getImageBytesFromURL(url string) ([]byte, error) {
-	client := req.C()
-	client.ImpersonateFirefox()
-	request := client.R()
-	request.SetURL(url)
-
-	resp, err := request.Get(url)
-	if err != nil {
-		return nil, fmt.Errorf("request failed: %e", err)
-	}
-	if !resp.IsSuccessState() {
-		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
-	}
-	resBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("error reading response body: %e", err)
-	}
-	return resBytes, nil
 }
 
 /*
@@ -61,7 +37,7 @@ func NewTralbumModel(input albumTypes.TralbumInfo) (output TralbumModel) {
 		output.tracks,
 	)
 
-	imageBytes, _ := getImageBytesFromURL(input.ArtURL)
+	imageBytes, _ := core.GetBytesFromURL(input.ArtURL)
 
 	tralbumArtModel := con.ComponentFromModel(
 		iv.NewImageViewModelFromBytes(imageBytes),

@@ -8,14 +8,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 
 	af "github.com/argotnaut/vanitea/appframe"
 
 	con "github.com/argotnaut/vanitea/container"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/imroc/req/v3"
 	"github.com/spf13/cobra"
 	"golang.org/x/net/html"
 )
@@ -27,28 +25,9 @@ const (
 )
 
 /*
-Makes the web request to an album page and returns the response
-*/
-func getAlbumPage(url string) (io.Reader, error) {
-	client := req.C()
-	client.ImpersonateFirefox()
-	request := client.R()
-	request.SetURL(url)
-
-	resp, err := request.Get(url)
-	if err != nil {
-		return nil, fmt.Errorf("request failed: %e\n", err)
-	}
-	if !resp.IsSuccessState() {
-		return nil, fmt.Errorf("blocked with Status Code: %d, response Body Snippet: %s", resp.StatusCode, resp.String()[:200])
-	}
-	return resp.Body, nil
-}
-
-/*
 Parses out the album art URL from the given HTML node
 */
-func getAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
+func GetAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
 	artDiv, err := core.GetElementWithIDFromHTML(root, TRALBUM_ART_ID)
 	if err != nil {
 		return output, fmt.Errorf("error finding the album art div: %e", err)
@@ -61,19 +40,15 @@ func getAlbumArtURLFromHTML(root *html.Node) (output string, err error) {
 	if err != nil {
 		return output, fmt.Errorf("error getting image source from album art img element: %e", err)
 	}
-	return albumArtURL, nil
+	return fmt.Sprintf("%s", albumArtURL), nil
 }
 
 /*
 Returns the track/album data from the bytes of the web response
 */
-func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err error) {
-	respBytes, err := io.ReadAll(resp)
-	if err != nil {
-		return output, fmt.Errorf("error reading bytes from search page response: %e", err)
-	}
+func GetTralbumFromResponse(resp []byte) (output albumTypes.TralbumInfo, err error) {
 	// Parse web response into HTML
-	root, err := html.Parse(bytes.NewReader(respBytes))
+	root, err := html.Parse(bytes.NewReader(resp))
 	if root == nil {
 		err = fmt.Errorf("parsed search page response HTML structure was nil")
 	}
@@ -94,7 +69,7 @@ func getTralbumFromResponse(resp io.Reader) (output albumTypes.TralbumInfo, err 
 		return output, fmt.Errorf("error unmarshalling tralbum info string into struct: %e", err)
 	}
 
-	output.ArtURL, err = getAlbumArtURLFromHTML(root)
+	output.ArtURL, err = GetAlbumArtURLFromHTML(root)
 	if err != nil {
 		return output, fmt.Errorf("error getting album art from tralbum page: %e", err)
 	}
@@ -107,11 +82,11 @@ func InitAlbumCommand() *cobra.Command {
 		Short: "Read album page",
 		Args:  cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
-			resp, err := getAlbumPage(args[0])
+			resp, err := core.GetBytesFromURL(args[0])
 			if err != nil {
 				panic(err)
 			}
-			tralbumInfo, err := getTralbumFromResponse(resp)
+			tralbumInfo, err := GetTralbumFromResponse(resp)
 			if err != nil {
 				panic(err)
 			}
