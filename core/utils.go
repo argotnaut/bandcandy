@@ -12,7 +12,9 @@ import (
 	"golang.org/x/net/html"
 )
 
-const APP = "bandcandy"
+const (
+	APP = "bandcandy"
+)
 
 type Empty struct{}
 
