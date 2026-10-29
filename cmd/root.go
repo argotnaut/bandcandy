@@ -339,6 +339,7 @@ func init() {
 	rootCmd.Flags().Bool("uninstall", false, "Uninstalls this binary from the current system")
 
 	rootCmd.Run = func(cmd *cobra.Command, args []string) {
+
 		showVersion, err := cmd.Flags().GetBool("version")
 		if err != nil {
 			log.Fatalln(err)
