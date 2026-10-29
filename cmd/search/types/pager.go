@@ -81,15 +81,12 @@ func (p Pager) getSearchPage(term string, itemType ObjectType, page int) (io.Rea
 			time.Sleep(time.Duration(time.Second * 10))
 			resp, err := core.GetVerifyBrowser(client, parsedURL.String())
 			if err != nil {
-				return resp.Body, fmt.Errorf("initial request failed after getting status 429 and waiting: %e\n", err)
+				return resp.Body, fmt.Errorf("request failed after getting status 429 and waiting: %e\n", err)
 			}
 		} else {
-		return resp.Body, fmt.Errorf("blocked with Status Code: %d, response: %+v", resp.StatusCode, resp)
+			return resp.Body, fmt.Errorf("blocked with Status Code: %d, response: %+v", resp.StatusCode, resp)
 		}
 	}
-	req = getNewRequest(term, itemType, page).SetHeader("Cookie", strings.Split(resp.Header["Set-Cookie"][0], ";")[0])
-	fmt.Printf("%+v\n", strings.Split(resp.Header["Set-Cookie"][0], ";")[0])
-	resp, err = req.Get(SEARCH_PAGE_URL)
 
 	return resp.Body, nil
 }
