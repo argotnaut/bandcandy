@@ -32,7 +32,7 @@ bandcandy -v
 
 
 # Usage
-You can get a command list usage information for each command using the `help` command or
+You can get a command list and usage information for each command using the `help` command or
 the `-h` flag with the binary itself:
 ```
 $ bandcandy -h
